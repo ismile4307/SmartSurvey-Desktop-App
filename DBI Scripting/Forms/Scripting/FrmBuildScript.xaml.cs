@@ -1989,6 +1989,18 @@ namespace DBI_Scripting.Forms.Scripting
                                 {
                                     myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
                                 }
+                                //*INCLUDE DIFF DateDiffOf[Q14,Q13]  (days of Q14 minus Q13; Qx, Qx.n or Qx.row.column)
+                                else if (Regex.Match(abc[2].Trim().ToUpper(), @"^DATEDIFFOF\[.*\]$").Success)
+                                {
+                                    string dateDiff = abc[2].Trim();
+                                    string dateDiffArgs = dateDiff.Substring(dateDiff.IndexOf('[') + 1, dateDiff.LastIndexOf(']') - dateDiff.IndexOf('[') - 1);
+                                    if (IncludeExclude != "Include")
+                                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " DateDiffOf can only be used with *INCLUDE");
+                                    else if (!CheckLogicalExp.IsValidDateDiffArgs(dateDiffArgs, listOfQuestionIdForDupliCheck))
+                                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " Invalid " + dateDiff + ", use DateDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before");
+                                    else
+                                        myAutoResponse.ThenValue = "Include[DateDiffOf[" + dateDiffArgs.Replace(" ", "") + "]]";
+                                }
                                 else if (Regex.Match(abc[2].Trim().ToUpper(), @"VALUEINPOSITIONOF\[[a-zA-Z]+[a-zA-Z0-9]+(,\d+)\]").Success ||
                                         Regex.Match(abc[2].Trim().ToUpper(), @"VALUEINPOSITIONOF\[([-]\d+)+(,\d+)\]").Success ||
                                         Regex.Match(abc[2].Trim().ToUpper(), @"VALUEINPOSITIONOF\[(\d+)+(,\d+)\]").Success)
@@ -2295,6 +2307,18 @@ namespace DBI_Scripting.Forms.Scripting
                     else if (Regex.Match(abc[2].Trim().ToUpper(), @"TIMEDIFFOF\[[a-zA-Z]+[a-zA-Z0-9]+(,)+[a-zA-Z]+[a-zA-Z0-9]\]").Success)
                     {
                         myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
+                    }
+                    //*INCLUDE DIFF DateDiffOf[Q14,Q13]  (days of Q14 minus Q13; Qx, Qx.n or Qx.row.column)
+                    else if (Regex.Match(abc[2].Trim().ToUpper(), @"^DATEDIFFOF\[.*\]$").Success)
+                    {
+                        string dateDiff = abc[2].Trim();
+                        string dateDiffArgs = dateDiff.Substring(dateDiff.IndexOf('[') + 1, dateDiff.LastIndexOf(']') - dateDiff.IndexOf('[') - 1);
+                        if (IncludeExclude != "Include")
+                            txtWriter.WriteLine("Line : " + dicLine[i + 1] + " DateDiffOf can only be used with *INCLUDE");
+                        else if (!CheckLogicalExp.IsValidDateDiffArgs(dateDiffArgs, listOfQuestionIdForDupliCheck))
+                            txtWriter.WriteLine("Line : " + dicLine[i + 1] + " Invalid " + dateDiff + ", use DateDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before");
+                        else
+                            myAutoResponse.ThenValue = "Include[DateDiffOf[" + dateDiffArgs.Replace(" ", "") + "]]";
                     }
                     else if (Regex.Match(abc[2].Trim().ToUpper(), @"VALUEINPOSITIONOF\[[a-zA-Z]+[a-zA-Z0-9]+(,\d+)\]").Success ||
                                         Regex.Match(abc[2].Trim().ToUpper(), @"VALUEINPOSITIONOF\[([-]\d+)+(,\d+)\]").Success ||
@@ -5166,7 +5190,7 @@ namespace DBI_Scripting.Forms.Scripting
                 { myQuestion.DisplayBackButton = "1"; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*NONEXTBTN"))
                 { myQuestion.DisplayNextButton = "1"; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
-                else if (myText.ToUpper().Trim().Contains("*EXTCAMERA"))
+                else if (myText.ToUpper().Trim().Contains("*GEOTAG"))
                 { myQuestion.ForceToTakeOE = "1"; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*ADDRESS1"))
                 { myQuestion.DisplayJumpButton = "1"; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
@@ -9650,7 +9674,7 @@ namespace DBI_Scripting.Forms.Scripting
 
             listOfKeyWords.Add("STARTREC");
             listOfKeyWords.Add("ENDREC");
-            listOfKeyWords.Add("EXTCAMERA");
+            listOfKeyWords.Add("GEOTAG");
             listOfKeyWords.Add("PSCALE");
             listOfKeyWords.Add("NPS");
 

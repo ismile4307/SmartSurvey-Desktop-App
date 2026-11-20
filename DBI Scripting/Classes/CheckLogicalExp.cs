@@ -186,24 +186,9 @@ namespace DBI_Scripting.Classes
 
                 if (!listOfFunctionName.Contains(word[0].ToUpper())) return false;
 
-                if (word[0] == "DateDiffOf")
+                if (word[0].ToUpper() == "DATEDIFFOF")
                 {
-                    string[] logicPart = word[1].Split(',');
-                    for (int n = 0; n < logicPart.Length; n++)
-                    {
-                        if (logicPart[n].Contains("."))
-                        {
-                            if (!listOfQuestionIdForDupliCheck.Contains(logicPart[n].Split('.')[0].Trim())) return false;
-                        }
-                        else if (logicPart[n].Contains(","))
-                        {
-                            if (!listOfQuestionIdForDupliCheck.Contains(logicPart[n].Split(',')[0].Trim())) return false;
-                        }
-                        else
-                        {
-                            if (!listOfQuestionIdForDupliCheck.Contains(logicPart[n].Trim())) return false;
-                        }
-                    }
+                    if (!IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
                 }
                 else if (word[0].ToUpper() == "SVRDATAOF")
                 {
@@ -288,6 +273,8 @@ namespace DBI_Scripting.Classes
                     if (word.Length != 3) return false;
 
                     if (!listOfFunctionName.Contains(word[0].ToUpper())) return false;
+
+                    if (word[0].ToUpper() == "DATEDIFFOF" && !IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
                 }
             }
             else
@@ -350,6 +337,24 @@ namespace DBI_Scripting.Classes
             return rightPart;
         }
 
+
+        /// <summary>
+        /// Arguments of DateDiffOf[a,b] (IF condition or *INCLUDE): exactly two references, each
+        /// Qx, Qx.n or the grid cell Qx.row.column, of questions already defined in the script.
+        /// </summary>
+        public static bool IsValidDateDiffArgs(string args, List<string> knownQIds)
+        {
+            if (args == null) return false;
+            string[] refs = args.Split(',');
+            if (refs.Length != 2) return false;
+            foreach (string r in refs)
+            {
+                string reference = r.Trim();
+                if (!Regex.IsMatch(reference, @"^[A-Za-z0-9]+(\.\d+){0,2}$")) return false;
+                if (!knownQIds.Contains(reference.Split('.')[0])) return false;
+            }
+            return true;
+        }
 
         private void makeFuncitonNameList()
         {

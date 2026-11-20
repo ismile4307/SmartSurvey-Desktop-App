@@ -387,6 +387,28 @@ Attach a grid list to an attribute.
 - Referenced QId must already exist in the script (already-processed questions)
 - Error if not found: `"Invalid QId : X"`
 
+### DateDiffOf[a,b] (days between two dates)
+
+`DateDiffOf[a,b]` = days of date `a` minus date `b` (dd/MM/yyyy answers; can be negative).
+`a` and `b` are `Qx`, `Qx.n` or a grid cell `Qx.row.column` of questions defined before.
+
+```
+*QUESTION C1 *SR *IF [DateDiffOf[D2,D1]>30]           show only if D2 is more than 30 days after D1
+*IF [DateDiffOf[D2,D1]<0] *MSG "Use date is before purchase"
+*IF [DateDiffOf[D2,D1]>365] *GOTO FN
+
+*QUESTION DIFF *NUMBER *DUMMY2
+Days between purchase and use
+*INCLUDE DIFF DateDiffOf[D2,D1]                       hidden variable = the day count
+*IF [D1!=Null] *INCLUDE DIFF DateDiffOf[DG.1.2,DG.1.1]
+```
+
+- In an IF condition it is compared with a number (negative numbers allowed) — stored as written in `T_LogicTable.IfCondition`.
+- `*INCLUDE Var DateDiffOf[a,b]` writes `T_LogicAuto.Then = Include[DateDiffOf[a,b]]`; the app stores nothing when either date is missing.
+- Exactly two arguments, each `Qx`, `Qx.n` or `Qx.row.column` of an existing question (name matched in any case); not allowed with `*EXCLUDE`.
+  - IF error: `"Invlaid Syntax DateDiffOf[...]..."`
+  - INCLUDE error: `"Invalid DateDiffOf[...], use DateDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before"`
+
 ---
 
 ## 14. *REPEAT / *ENDREPEAT Block Rules
