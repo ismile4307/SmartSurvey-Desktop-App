@@ -32,7 +32,7 @@ namespace DBI_Scripting.Forms.Scripting
     public partial class FrmBuildScript : Window
     {
         #region Define global variables
-        private String serverAddress = "https://capiapi.surveyhivebd.xyz";
+        private String serverAddress = "https://rms.luminariesbd.xyz";
         private String myPath;
 
         ProjectInfoScript projectInfoScript;
@@ -128,6 +128,17 @@ namespace DBI_Scripting.Forms.Scripting
         private List<string> lstPnlData38, lstPnlData39, lstPnlData40, lstPnlData41, lstPnlData42;
         private List<string> lstPnlData43, lstPnlData44, lstPnlData45, lstPnlData46, lstPnlData47;
         private List<string> lstPnlData48, lstPnlData49, lstPnlData50;
+        private List<string> lstPnlData51;   // sheet column AY -> pdata50
+
+        // Panel list (*USELIST "Panel.<field>..." on a *SR question)
+        // header name -> pdata number (sheet column B = 1, C = 2, ...), names matched in any case
+        private Dictionary<string, int> _panelFieldMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private string[] _panelHeaders = new string[0];
+        private bool _panelDataLoaded = false;   // panel sheet already read in this build (PreparePanelData)
+        private HashSet<string> _panelQIds = new HashSet<string>();   // questions whose options come from T_PanelData
+        // Warnings do not block the build: they are kept out of BuildResult.txt until the
+        // "file is empty" success check is done, then appended.
+        private List<string> _buildWarnings = new List<string>();
         #endregion
 
         public FrmBuildScript()
@@ -355,6 +366,9 @@ namespace DBI_Scripting.Forms.Scripting
 
                 txtReader.Close();
                 #endregion
+
+                // Panel list: read the panel sheet header (field name -> pdata number) before parsing
+                this.PreparePanelData(lines, dicLine, txtWriter);
 
                 #region Prepare English Question
 
@@ -1137,6 +1151,8 @@ namespace DBI_Scripting.Forms.Scripting
                 {
                     TextWriter txtWrite2 = new StreamWriter(myPath + "\\BuildResult.txt");
                     txtWrite2.WriteLine("Build successful...");
+                    for (int x = 0; x < _buildWarnings.Count; x++)
+                        txtWrite2.WriteLine(_buildWarnings[x]);
 
                     txtWrite2.Close();
 
@@ -1181,19 +1197,26 @@ namespace DBI_Scripting.Forms.Scripting
                     preparedScript = true;
 
                 }
+                else if (_buildWarnings.Count > 0)
+                {
+                    File.AppendAllLines(myPath + "\\BuildResult.txt", _buildWarnings);
+                }
 
 
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
 
-                // Auto-insert panel data if an Excel file was provided
-                if (txtPanelExcel.Text != "" && _selectedPanelSheet != "")
+                DisplayBuildResult(myPath + "\\BuildResult.txt");
+
+                // Auto-insert panel data if an Excel file was provided.
+                // Only after a successful build: a failed build leaves no new script database, and
+                // scriptFilePath would still point at the database of the previous build.
+                // Runs after DisplayBuildResult (which clears the output box) so its result line stays visible.
+                if (preparedScript && txtPanelExcel.Text != "" && _selectedPanelSheet != "")
                 {
-                    txtStatus.Text = "Inserting panel data…";
                     this.InsertPanelData();
                 }
 
-                DisplayBuildResult(myPath + "\\BuildResult.txt");
                 SetUIState(running: false);
                 #endregion
             } // end try
@@ -1259,6 +1282,10 @@ namespace DBI_Scripting.Forms.Scripting
 
             string listName = strline.Split(' ')[1].Split('"')[1];
             List<AttributeMain> listOfAttributeMainTemp = new List<AttributeMain>();
+
+            // "Panel" and "Panel.<field>" are reserved for the panel list (*USELIST "Panel.<field>")
+            if (isPanelListName(listName))
+                txtWriter.WriteLine("Line : " + dicLine[i + 1] + " List name \"" + listName + "\" is reserved for the panel list, use another list name");
 
             strline = lines[++i];
             if (strline.Contains(":"))
@@ -2429,6 +2456,11 @@ namespace DBI_Scripting.Forms.Scripting
 
         private int prepareQuestion(List<String> lines, int i, List<string> listOfQuestionIdForDupliCheck, List<string> listOfGridListForDupliCheck, List<LogicalSyntax> listOfLogicalSyntaxTemp, List<Question> listOfQuestionTemp, Question currentQuestionTemp, Dictionary<String, List<AttributeMain>> dicQidVsAttributeListTemp, List<AttributeFilter> listOfAttributeFilterTemp, TextWriter txtWriter, Dictionary<int, int> dicLine)
         {
+            bool isPanelList = false;        // *USELIST "Panel.<field>..." on this question
+            bool hasPanelInclude = false;    // *INCLUDE [Panel,Field,Value] on the question line
+            string panelFilterValue = "";    // compiled conditions, e.g. 5:U,3:Q:QArea
+            int panelIncludeLine = 0;
+
             AttributeMain attributeMain1 = new AttributeMain();
             AttributeMain attributeMain2 = new AttributeMain();
 
@@ -2929,6 +2961,15 @@ namespace DBI_Scripting.Forms.Scripting
                 }
 
                 //************************************* Attribute Filter ***********************************************
+                else if (myText.ToUpper().Replace(" ", "").Contains("*INCLUDE[PANEL,"))
+                {
+                    // *INCLUDE [Panel,Field,Value] or [Panel,F1,V1;F2,V2] : filter of a panel list.
+                    // Kept until the *USELIST "Panel.<field>" line is read (it comes after the question text).
+                    hasPanelInclude = true;
+                    panelIncludeLine = dicLine[i + 1];
+                    listOfQuestionProperties.Add("INCLUDE[PANEL");
+                    panelFilterValue = this.preparePanelFilter(word[n].Trim(), myQuestion.QId, listOfQuestionIdForDupliCheck, panelIncludeLine, txtWriter);
+                }
                 else if (myText.ToUpper().Trim().Contains("*INCLUDE") && !myText.ToUpper().Trim().Contains("*INCLUDEGRIDLIST") && !myText.ToUpper().Trim().Contains("*INCLUDEBYORDER"))
                 {
                     string[] xyz = word[n].Trim().Split(' ');
@@ -3208,7 +3249,57 @@ namespace DBI_Scripting.Forms.Scripting
                 {
                     if (word1[1].Split('"').Length == 3)
                     {
-                        if (dicListNameVsList.ContainsKey(word1[1].Split('"')[1].Trim()))
+                        if (isPanelListName(word1[1].Split('"')[1].Trim()))
+                        {
+                            // *USELIST "Panel.<field>[.<field>...]" : the app builds the options at runtime
+                            // from T_PanelData. No option rows; one T_OptAttrbFilter marker row (FilterType 6).
+                            isPanelList = true;
+                            int panelLine = dicLine[((getquestionText && i < lines.Count - 1) ? i + 1 : i) + 1];
+                            string[] panelFields = word1[1].Split('"')[1].Trim().Split('.');
+                            List<string> panelFieldNos = new List<string>();
+
+                            if (myQuestion.QType != "1")
+                                txtWriter.WriteLine("Line : " + panelLine + " Panel list can only be used with a *SR question");
+                            if (listOfAttributeMain.Count > 0)
+                                txtWriter.WriteLine("Line : " + panelLine + " Panel list cannot be combined with *DKCS");
+                            if (listOfQuestionProperties.Contains("INCLUDE") || listOfQuestionProperties.Contains("EXCLUDE") || listOfQuestionProperties.Contains("INCLUDEBYORDER"))
+                                txtWriter.WriteLine("Line : " + panelLine + " Panel list cannot be combined with *INCLUDE / *EXCLUDE / *INCLUDEBYORDER [QId], use *INCLUDE [Panel,Field,Value]");
+
+                            if (panelFields.Length < 2)
+                                txtWriter.WriteLine("Line : " + panelLine + " Panel list needs at least one field, e.g. *USELIST \"Panel.OutletName\"");
+
+                            for (int x = 1; x < panelFields.Length; x++)
+                            {
+                                int pdataNo;
+                                if (panelFields[x].Trim() == "")
+                                    txtWriter.WriteLine("Line : " + panelLine + " Panel list field name missing in " + word1[1]);
+                                else if (!_panelDataLoaded)
+                                    continue;   // no panel sheet: already reported once by PreparePanelData
+                                else if (_panelFieldMap.TryGetValue(panelFields[x].Trim(), out pdataNo))
+                                    panelFieldNos.Add(pdataNo.ToString());
+                                else
+                                    txtWriter.WriteLine("Line : " + panelLine + " Unknown panel field : " + panelFields[x].Trim());
+                            }
+
+                            myAttributeFilter.ProjectId = projectInfoScript.ProjectCode;
+                            myAttributeFilter.QId = myQuestion.QId;
+                            myAttributeFilter.InheritedQId = "PANEL";
+                            myAttributeFilter.FilterType = "6";
+                            myAttributeFilter.LabelTakenFrom = string.Join(".", panelFieldNos.ToArray());
+                            myAttributeFilter.ExceptionalValue = hasPanelInclude ? panelFilterValue : "";
+
+                            if (myQuestion.QId != null)
+                                _panelQIds.Add(myQuestion.QId);
+
+                            if (!hasPanelInclude)
+                                _buildWarnings.Add("Warning : Line " + panelLine + " Question " + myQuestion.QId + " : panel list has no *INCLUDE [Panel,Field,Value] filter, every panel row becomes an option");
+                            // Shell database column widths (the server table may cut longer values)
+                            if (myAttributeFilter.LabelTakenFrom.Length > 20)
+                                _buildWarnings.Add("Warning : Line " + panelLine + " Question " + myQuestion.QId + " : panel label fields \"" + myAttributeFilter.LabelTakenFrom + "\" are longer than 20 characters (LabelTakenFrom column width)");
+                            if (myAttributeFilter.ExceptionalValue.Length > 50)
+                                _buildWarnings.Add("Warning : Line " + panelLine + " Question " + myQuestion.QId + " : panel filter \"" + myAttributeFilter.ExceptionalValue + "\" is longer than 50 characters (ExceptionalValue column width)");
+                        }
+                        else if (dicListNameVsList.ContainsKey(word1[1].Split('"')[1].Trim()))
                         {
                             if (dicListNameVsList.ContainsKey(word1[1].Split('"')[1].Trim()))
                             {
@@ -3591,7 +3682,13 @@ namespace DBI_Scripting.Forms.Scripting
 
                 if (getquestionText) i++;
                 if (i + 1 < lines.Count)
+                {
                     strline = lines[++i];
+
+                    // A panel list is the only attribute line of its question
+                    if (isPanelList && (isAttribute(strline) || strline.Split(' ')[0].ToUpper().Contains("*USELIST")))
+                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " No attribute line is allowed after *USELIST \"Panel...\" : " + strline);
+                }
 
             }
             #endregion
@@ -4170,6 +4267,9 @@ namespace DBI_Scripting.Forms.Scripting
             else
                 txtWriter.WriteLine("Line : " + dicLine[i + 1] + " Question Id missing");
 
+            if (hasPanelInclude && !isPanelList)
+                txtWriter.WriteLine("Line : " + panelIncludeLine + " *INCLUDE [Panel,...] needs a *USELIST \"Panel.<field>\" line on the same question");
+
             if (myAttributeFilter.QId != null)
                 listOfAttributeFilterTemp.Add(myAttributeFilter);
 
@@ -4540,7 +4640,11 @@ namespace DBI_Scripting.Forms.Scripting
                     {
                         if (word1[1].Split('"').Length == 3)
                         {
-                            if (dicQidVsAttributeListLanX.ContainsKey(word1[1].Split('"')[1].Trim()))
+                            if (isPanelListName(word1[1].Split('"')[1].Trim()))
+                            {
+                                // Panel list: the options come from T_PanelData at runtime, nothing to translate
+                            }
+                            else if (dicQidVsAttributeListLanX.ContainsKey(word1[1].Split('"')[1].Trim()))
                             {
                                 if (dicQidVsAttributeListLanX.ContainsKey(word1[1].Split('"')[1].Trim()))
                                 {
@@ -9913,7 +10017,9 @@ namespace DBI_Scripting.Forms.Scripting
                         List<AttributeMain> listOfAttribute = dicQidVsAttributeList[qid];
                         if (listOfAttribute.Count == 0)
                         {
-                            listOfErrorMsg.Add(qid + " - Attribute missing");
+                            // a panel list question has no compiled options (built at runtime from T_PanelData)
+                            if (!_panelQIds.Contains(qid))
+                                listOfErrorMsg.Add(qid + " - Attribute missing");
                         }
                         else
                         {
@@ -10592,50 +10698,262 @@ namespace DBI_Scripting.Forms.Scripting
                 p.Kill();
         }
 
+        // "Panel" and "Panel.<field>..." are reserved list names (matched in any case)
+        private bool isPanelListName(string listName)
+        {
+            string name = listName.Trim().ToUpper();
+            return name == "PANEL" || name.StartsWith("PANEL.");
+        }
+
+        // Excel column letter of a 0-based sheet column (0 = A, 1 = B, 26 = AA)
+        private string panelColumnLetter(int index)
+        {
+            string letter = "";
+            index++;
+            while (index > 0)
+            {
+                letter = (char)('A' + (index - 1) % 26) + letter;
+                index = (index - 1) / 26;
+            }
+            return letter;
+        }
+
+        /// <summary>
+        /// Panel list (*USELIST "Panel.Field" on a *SR question): reads the selected panel sheet once,
+        /// before the English pass, and builds the header name -> pdata number map
+        /// (sheet column A = my_key, B = pdata1, C = pdata2, ...).
+        /// Only done when the script uses the panel list, so other scripts build exactly as before
+        /// (their panel sheet is read by InsertPanelData after the build, without these checks).
+        /// </summary>
+        private void PreparePanelData(List<String> lines, Dictionary<int, int> dicLine, TextWriter txtWriter)
+        {
+            _panelFieldMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            _panelHeaders = new string[0];
+            _panelDataLoaded = false;
+            _panelQIds = new HashSet<string>();
+            _buildWarnings = new List<string>();
+
+            // First line that uses the panel list (the sheet errors are reported on that line)
+            int useLine = -1;
+            for (int x = 0; x < lines.Count; x++)
+            {
+                string compact = lines[x].ToUpper().Replace(" ", "");
+                if (compact.StartsWith("*USELIST\"PANEL.") || compact.StartsWith("*USELIST\"PANEL\"") || compact.Contains("*INCLUDE[PANEL,"))
+                {
+                    useLine = dicLine[x + 1];
+                    break;
+                }
+            }
+            if (useLine < 0) return;
+
+            if (txtPanelExcel.Text == "" || _selectedPanelSheet == "")
+            {
+                txtWriter.WriteLine("Line : " + useLine + " Panel list used but no panel data file selected");
+                return;
+            }
+
+            try
+            {
+                if (!ExportPanelSheet())
+                {
+                    txtWriter.WriteLine("Line : " + useLine + " Panel data: worksheet \"" + _selectedPanelSheet + "\" could not be exported from " + txtPanelExcel.Text);
+                    return;
+                }
+                LoadPanelData(_panelTempPath);
+            }
+            catch (Exception ex)
+            {
+                txtWriter.WriteLine("Line : " + useLine + " Panel data could not be read: " + ex.Message);
+                return;
+            }
+            _panelDataLoaded = true;
+
+            // Header names: letters, digits and _ only, no duplicates. Blank header cells are skipped
+            // (that column cannot be used as a panel field).
+            for (int c = 1; c < _panelHeaders.Length; c++)
+            {
+                string header = _panelHeaders[c].Trim();
+                if (header == "") continue;
+
+                if (c > 50)
+                    txtWriter.WriteLine("Line : " + useLine + " Panel sheet column " + panelColumnLetter(c) + " (" + header + ") is beyond the 50 data columns (B to AY) that T_PanelData stores");
+                else if (!Regex.IsMatch(header, "^[a-zA-Z0-9_]+$"))
+                    txtWriter.WriteLine("Line : " + useLine + " Panel sheet header \"" + header + "\" (column " + panelColumnLetter(c) + ") is invalid, use letters, digits and _ only");
+                else if (_panelFieldMap.ContainsKey(header))
+                    txtWriter.WriteLine("Line : " + useLine + " Panel sheet header \"" + header + "\" (column " + panelColumnLetter(c) + ") is duplicate");
+                else
+                    _panelFieldMap.Add(header, c);
+            }
+
+            // Keys (column A): not empty, digits only, unique. The key is the saved answer.
+            HashSet<string> listOfKey = new HashSet<string>();
+            int keyErrors = 0;
+            for (int x = 0; x < lstOutletId.Count; x++)
+            {
+                string key = lstOutletId[x];
+                string problem = null;
+
+                if (key == "")
+                    problem = "key (column A) is empty";
+                else if (!Regex.IsMatch(key, "^[0-9]+$"))
+                    problem = "key \"" + key + "\" is not numeric (digits only)";
+                else if (!listOfKey.Add(key))
+                    problem = "key " + key + " is duplicate";
+
+                if (problem != null)
+                {
+                    keyErrors++;
+                    if (keyErrors <= 20)
+                        txtWriter.WriteLine("Line : " + useLine + " Panel sheet row " + (x + 2) + " : " + problem);
+                }
+            }
+            if (keyErrors > 20)
+                txtWriter.WriteLine("Line : " + useLine + " Panel sheet : " + (keyErrors - 20) + " more key errors not listed");
+
+            if (lstOutletId.Count == 0)
+                _buildWarnings.Add("Warning : Line " + useLine + " Panel sheet \"" + _selectedPanelSheet + "\" has no data rows, the panel list will be empty");
+        }
+
+        /// <summary>
+        /// Compiles the filter of a panel list, written on the question line as
+        ///     *INCLUDE [Panel,Field,Value]   or   *INCLUDE [Panel,F1,V1;F2,V2]   (all conditions must match)
+        /// into T_OptAttrbFilter.ExceptionalValue: conditions joined with "," , each one
+        ///     pdataNo:U         Value USER          (the interviewer id)
+        ///     pdataNo:Q:QId     Value = earlier QId (that question's answer)
+        ///     pdataNo:V:text    any other value     (fixed text: letters, digits, _ - .)
+        /// e.g. 5:U,3:Q:QArea
+        /// </summary>
+        private string preparePanelFilter(string token, string qId, List<string> listOfQuestionIdForDupliCheck, int lineNo, TextWriter txtWriter)
+        {
+            // token : INCLUDE [Panel,FRO,USER]
+            string[] xyz = token.Split(' ');
+            if (xyz.Length != 2 || !xyz[1].StartsWith("[") || !xyz[1].EndsWith("]"))
+            {
+                txtWriter.WriteLine("Line : " + lineNo + " Syntax for *INCLUDE [Panel,Field,Value] is invalid, no space is allowed inside the brackets");
+                return "";
+            }
+
+            string body = xyz[1].Substring(1, xyz[1].Length - 2);
+            body = body.Substring(body.IndexOf(',') + 1);   // drop "Panel,"
+
+            List<string> listOfCondition = new List<string>();
+            string[] conditions = body.Split(';');
+            for (int x = 0; x < conditions.Length; x++)
+            {
+                string[] fv = conditions[x].Split(',');
+                if (fv.Length != 2 || fv[0].Trim() == "" || fv[1].Trim() == "")
+                {
+                    txtWriter.WriteLine("Line : " + lineNo + " Invalid panel condition \"" + conditions[x] + "\", use Field,Value");
+                    continue;
+                }
+
+                string field = fv[0].Trim();
+                string value = fv[1].Trim();
+
+                // Field -> pdata number (skipped when there is no panel sheet: already reported once)
+                int pdataNo = 0;
+                bool fieldOk = true;
+                if (_panelDataLoaded && !_panelFieldMap.TryGetValue(field, out pdataNo))
+                {
+                    txtWriter.WriteLine("Line : " + lineNo + " Unknown panel field : " + field);
+                    fieldOk = false;
+                }
+
+                string compiled;
+                if (value == "USER")
+                    compiled = "U";
+                else if (value == qId)
+                {
+                    txtWriter.WriteLine("Line : " + lineNo + " Panel filter value " + value + " is the question itself, use an earlier QId");
+                    continue;
+                }
+                else if (listOfQuestionIdForDupliCheck.Contains(value))
+                    compiled = "Q:" + value;
+                else if (value.ToUpper() == "USER")
+                    compiled = "U";
+                else if (Regex.IsMatch(value, @"^[a-zA-Z0-9_.\-]+$"))
+                {
+                    compiled = "V:" + value;
+
+                    // Fixed text that differs from a QId only by case is probably a typing mistake
+                    for (int y = 0; y < listOfQuestionIdForDupliCheck.Count; y++)
+                    {
+                        if (string.Compare(listOfQuestionIdForDupliCheck[y], value, StringComparison.OrdinalIgnoreCase) == 0)
+                        {
+                            _buildWarnings.Add("Warning : Line " + lineNo + " Panel filter value " + value + " is read as fixed text, QId is defined as " + listOfQuestionIdForDupliCheck[y]);
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    txtWriter.WriteLine("Line : " + lineNo + " Invalid panel filter value \"" + value + "\", use USER, an earlier QId or fixed text (letters, digits, _ - . only)");
+                    continue;
+                }
+
+                if (fieldOk)
+                    listOfCondition.Add(pdataNo.ToString() + ":" + compiled);
+            }
+
+            return string.Join(",", listOfCondition.ToArray());
+        }
+
+        // Exports the selected worksheet to a temp .ism (tab-delimited) file; path kept in _panelTempPath
+        private bool ExportPanelSheet()
+        {
+            _panelTempPath = "";
+
+            Excel.Application xlApp = new Excel.Application();
+            Excel.Workbook xlWorkBook = xlApp.Workbooks.Open(
+                txtPanelExcel.Text, 0, true, 5, "", "", true,
+                Excel.XlPlatform.xlWindows, "\t", false, false, 0, true, 1, 0);
+
+            string tempDir = myPath + "\\temp";
+            if (!Directory.Exists(tempDir))
+                Directory.CreateDirectory(tempDir);
+
+            string ismPath = tempDir + "\\" + _selectedPanelSheet + ".ism";
+            if (File.Exists(ismPath))
+                File.Delete(ismPath);
+
+            foreach (Excel.Worksheet ws in xlApp.Worksheets)
+            {
+                if (ws.Name == _selectedPanelSheet)
+                {
+                    ws.Select(true);
+                    xlWorkBook.SaveAs(ismPath, Excel.XlFileFormat.xlTextWindows,
+                        Type.Missing, Type.Missing, Type.Missing, Type.Missing,
+                        Excel.XlSaveAsAccessMode.xlNoChange,
+                        Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing);
+                    _panelTempPath = ismPath;
+                    break;
+                }
+            }
+
+            xlWorkBook.Close(false);
+            ReleaseComObject(xlWorkBook);
+            ReleaseComObject(xlApp);
+
+            return _panelTempPath != "" && File.Exists(_panelTempPath);
+        }
+
         private void InsertPanelData()
         {
             try
             {
-                // Step 1: Export selected worksheet to a temp .ism (tab-delimited) file
-                Excel.Application xlApp = new Excel.Application();
-                Excel.Workbook xlWorkBook = xlApp.Workbooks.Open(
-                    txtPanelExcel.Text, 0, true, 5, "", "", true,
-                    Excel.XlPlatform.xlWindows, "\t", false, false, 0, true, 1, 0);
-
-                string tempDir = myPath + "\\temp";
-                if (!Directory.Exists(tempDir))
-                    Directory.CreateDirectory(tempDir);
-
-                string ismPath = tempDir + "\\" + _selectedPanelSheet + ".ism";
-                if (File.Exists(ismPath))
-                    File.Delete(ismPath);
-
-                foreach (Excel.Worksheet ws in xlApp.Worksheets)
+                // Steps 1 and 2 are already done by PreparePanelData when the script uses a panel list
+                if (!_panelDataLoaded)
                 {
-                    if (ws.Name == _selectedPanelSheet)
+                    // Step 1: Export selected worksheet to a temp .ism (tab-delimited) file
+                    if (!ExportPanelSheet())
                     {
-                        ws.Select(true);
-                        xlWorkBook.SaveAs(ismPath, Excel.XlFileFormat.xlTextWindows,
-                            Type.Missing, Type.Missing, Type.Missing, Type.Missing,
-                            Excel.XlSaveAsAccessMode.xlNoChange,
-                            Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing);
-                        _panelTempPath = ismPath;
-                        break;
+                        AppendResult("Panel data: worksheet export failed — sheet not found.", true);
+                        return;
                     }
+
+                    // Step 2: Read the temp file into lists
+                    LoadPanelData(_panelTempPath);
                 }
-
-                xlWorkBook.Close(false);
-                ReleaseComObject(xlWorkBook);
-                ReleaseComObject(xlApp);
-
-                if (_panelTempPath == "" || !File.Exists(_panelTempPath))
-                {
-                    AppendResult("Panel data: worksheet export failed — sheet not found.", true);
-                    return;
-                }
-
-                // Step 2: Read the temp file into lists
-                LoadPanelData(_panelTempPath);
 
                 // Step 3: Write rows into T_PanelData
                 ConnectionDB connDB = new ConnectionDB();
@@ -10666,7 +10984,7 @@ namespace DBI_Scripting.Forms.Scripting
                                 "'" + lstPnlData31[x] + "','" + lstPnlData32[x] + "','" + lstPnlData33[x] + "','" + lstPnlData34[x] + "','" + lstPnlData35[x] + "'," +
                                 "'" + lstPnlData36[x] + "','" + lstPnlData37[x] + "','" + lstPnlData38[x] + "','" + lstPnlData39[x] + "','" + lstPnlData40[x] + "'," +
                                 "'" + lstPnlData41[x] + "','" + lstPnlData42[x] + "','" + lstPnlData43[x] + "','" + lstPnlData44[x] + "','" + lstPnlData45[x] + "'," +
-                                "'" + lstPnlData46[x] + "','" + lstPnlData47[x] + "','" + lstPnlData48[x] + "','" + lstPnlData49[x] + "','" + lstPnlData50[x] + "','')";
+                                "'" + lstPnlData46[x] + "','" + lstPnlData47[x] + "','" + lstPnlData48[x] + "','" + lstPnlData49[x] + "','" + lstPnlData50[x] + "','" + lstPnlData51[x] + "')";
                             cmd.ExecuteNonQuery();
                         }
 
@@ -10688,8 +11006,10 @@ namespace DBI_Scripting.Forms.Scripting
         private void LoadPanelData(string path)
         {
             TextReader txtReader = new StreamReader(path);
-            txtReader.ReadLine(); // skip header row
+            string headerLine = txtReader.ReadLine(); // header row (field names of the panel list)
+            _panelHeaders = headerLine == null ? new string[0] : headerLine.Split('\t');
             string strline = txtReader.ReadLine();
+            lstPnlData51 = new List<string>();
 
             lstOutletId = new List<string>();   lstOutletName = new List<string>();
             lstPnlData3 = new List<string>();   lstPnlData4 = new List<string>();
@@ -10720,7 +11040,7 @@ namespace DBI_Scripting.Forms.Scripting
             while (strline != null)
             {
                 string[] word = strline.Split('\t');
-                lstOutletId.Add(word[0]);
+                lstOutletId.Add(word[0].Replace("'", "''").Trim());
                 lstOutletName.Add(word.Length > 1 ? word[1].Replace("'", "''").Trim() : "");
 
                 lstPnlData3.Add(word.Length > 2 ? word[2].Replace("'", "''").Trim() : "");
@@ -10771,6 +11091,7 @@ namespace DBI_Scripting.Forms.Scripting
                 lstPnlData48.Add(word.Length > 47 ? word[47].Replace("'", "''").Trim() : "");
                 lstPnlData49.Add(word.Length > 48 ? word[48].Replace("'", "''").Trim() : "");
                 lstPnlData50.Add(word.Length > 49 ? word[49].Replace("'", "''").Trim() : "");
+                lstPnlData51.Add(word.Length > 50 ? word[50].Replace("'", "''").Trim() : "");
 
                 strline = txtReader.ReadLine();
             }

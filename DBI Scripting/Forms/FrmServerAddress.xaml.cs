@@ -27,7 +27,7 @@ namespace DBI_Scripting.Forms
 
         private void frmServerAddress_Loaded(object sender, RoutedEventArgs e)
         {
-            comServerAddress.Items.Add("https://smartsurveybd.com");
+            comServerAddress.Items.Add("https://rms.luminariesbd.xyz");
             comServerAddress.Items.Add("https://surveyhive.dbibd.xyz");
             comServerAddress.Items.Add("https://surveyhive.dbibd.com");
             comServerAddress.Items.Add("https://surveydevs.com");
