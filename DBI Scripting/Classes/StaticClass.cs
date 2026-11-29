@@ -13,7 +13,7 @@ namespace DBI_Scripting.Classes
 {
     static class StaticClass
     {
-        public static String SERVER_URL = Properties.Settings.Default.ServerAddress;//"https://rms.luminariesbd.xyz";
+        public static String SERVER_URL = Properties.Settings.Default.ServerAddress;//"https://smartsurveybd.com";
         public static String QDBPath = "";
         public static String ADBPath = "";
         public static String USER_ID = "";
