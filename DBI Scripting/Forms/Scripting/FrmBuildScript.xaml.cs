@@ -11003,6 +11003,14 @@ namespace DBI_Scripting.Forms.Scripting
             }
         }
 
+        private string UnwrapTsvField(string field)
+        {
+            field = field.Trim();
+            if (field.Length >= 2 && field.StartsWith("\"") && field.EndsWith("\""))
+                field = field.Substring(1, field.Length - 2).Replace("\"\"", "\"");
+            return field;
+        }
+
         private void LoadPanelData(string path)
         {
             TextReader txtReader = new StreamReader(path);
@@ -11040,58 +11048,58 @@ namespace DBI_Scripting.Forms.Scripting
             while (strline != null)
             {
                 string[] word = strline.Split('\t');
-                lstOutletId.Add(word[0].Replace("'", "''").Trim());
-                lstOutletName.Add(word.Length > 1 ? word[1].Replace("'", "''").Trim() : "");
+                lstOutletId.Add(UnwrapTsvField(word[0]).Replace("'", "''"));
+                lstOutletName.Add(word.Length > 1 ? UnwrapTsvField(word[1]).Replace("'", "''") : "");
 
-                lstPnlData3.Add(word.Length > 2 ? word[2].Replace("'", "''").Trim() : "");
-                lstPnlData4.Add(word.Length > 3 ? word[3].Replace("'", "''").Trim() : "");
-                lstPnlData5.Add(word.Length > 4 ? word[4].Replace("'", "''").Trim() : "");
-                lstPnlData6.Add(word.Length > 5 ? word[5].Replace("'", "''").Trim() : "");
-                lstPnlData7.Add(word.Length > 6 ? word[6].Replace("'", "''").Trim() : "");
-                lstPnlData8.Add(word.Length > 7 ? word[7].Replace("'", "''").Trim() : "");
-                lstPnlData9.Add(word.Length > 8 ? word[8].Replace("'", "''").Trim() : "");
-                lstPnlData10.Add(word.Length > 9 ? word[9].Replace("'", "''").Trim() : "");
-                lstPnlData11.Add(word.Length > 10 ? word[10].Replace("'", "''").Trim() : "");
-                lstPnlData12.Add(word.Length > 11 ? word[11].Replace("'", "''").Trim() : "");
-                lstPnlData13.Add(word.Length > 12 ? word[12].Replace("'", "''").Trim() : "");
-                lstPnlData14.Add(word.Length > 13 ? word[13].Replace("'", "''").Trim() : "");
-                lstPnlData15.Add(word.Length > 14 ? word[14].Replace("'", "''").Trim() : "");
-                lstPnlData16.Add(word.Length > 15 ? word[15].Replace("'", "''").Trim() : "");
-                lstPnlData17.Add(word.Length > 16 ? word[16].Replace("'", "''").Trim() : "");
-                lstPnlData18.Add(word.Length > 17 ? word[17].Replace("'", "''").Trim() : "");
-                lstPnlData19.Add(word.Length > 18 ? word[18].Replace("'", "''").Trim() : "");
-                lstPnlData20.Add(word.Length > 19 ? word[19].Replace("'", "''").Trim() : "");
-                lstPnlData21.Add(word.Length > 20 ? word[20].Replace("'", "''").Trim() : "");
-                lstPnlData22.Add(word.Length > 21 ? word[21].Replace("'", "''").Trim() : "");
-                lstPnlData23.Add(word.Length > 22 ? word[22].Replace("'", "''").Trim() : "");
-                lstPnlData24.Add(word.Length > 23 ? word[23].Replace("'", "''").Trim() : "");
-                lstPnlData25.Add(word.Length > 24 ? word[24].Replace("'", "''").Trim() : "");
-                lstPnlData26.Add(word.Length > 25 ? word[25].Replace("'", "''").Trim() : "");
-                lstPnlData27.Add(word.Length > 26 ? word[26].Replace("'", "''").Trim() : "");
-                lstPnlData28.Add(word.Length > 27 ? word[27].Replace("'", "''").Trim() : "");
-                lstPnlData29.Add(word.Length > 28 ? word[28].Replace("'", "''").Trim() : "");
-                lstPnlData30.Add(word.Length > 29 ? word[29].Replace("'", "''").Trim() : "");
-                lstPnlData31.Add(word.Length > 30 ? word[30].Replace("'", "''").Trim() : "");
-                lstPnlData32.Add(word.Length > 31 ? word[31].Replace("'", "''").Trim() : "");
-                lstPnlData33.Add(word.Length > 32 ? word[32].Replace("'", "''").Trim() : "");
-                lstPnlData34.Add(word.Length > 33 ? word[33].Replace("'", "''").Trim() : "");
-                lstPnlData35.Add(word.Length > 34 ? word[34].Replace("'", "''").Trim() : "");
-                lstPnlData36.Add(word.Length > 35 ? word[35].Replace("'", "''").Trim() : "");
-                lstPnlData37.Add(word.Length > 36 ? word[36].Replace("'", "''").Trim() : "");
-                lstPnlData38.Add(word.Length > 37 ? word[37].Replace("'", "''").Trim() : "");
-                lstPnlData39.Add(word.Length > 38 ? word[38].Replace("'", "''").Trim() : "");
-                lstPnlData40.Add(word.Length > 39 ? word[39].Replace("'", "''").Trim() : "");
-                lstPnlData41.Add(word.Length > 40 ? word[40].Replace("'", "''").Trim() : "");
-                lstPnlData42.Add(word.Length > 41 ? word[41].Replace("'", "''").Trim() : "");
-                lstPnlData43.Add(word.Length > 42 ? word[42].Replace("'", "''").Trim() : "");
-                lstPnlData44.Add(word.Length > 43 ? word[43].Replace("'", "''").Trim() : "");
-                lstPnlData45.Add(word.Length > 44 ? word[44].Replace("'", "''").Trim() : "");
-                lstPnlData46.Add(word.Length > 45 ? word[45].Replace("'", "''").Trim() : "");
-                lstPnlData47.Add(word.Length > 46 ? word[46].Replace("'", "''").Trim() : "");
-                lstPnlData48.Add(word.Length > 47 ? word[47].Replace("'", "''").Trim() : "");
-                lstPnlData49.Add(word.Length > 48 ? word[48].Replace("'", "''").Trim() : "");
-                lstPnlData50.Add(word.Length > 49 ? word[49].Replace("'", "''").Trim() : "");
-                lstPnlData51.Add(word.Length > 50 ? word[50].Replace("'", "''").Trim() : "");
+                lstPnlData3.Add(word.Length > 2 ? UnwrapTsvField(word[2]).Replace("'", "''") : "");
+                lstPnlData4.Add(word.Length > 3 ? UnwrapTsvField(word[3]).Replace("'", "''") : "");
+                lstPnlData5.Add(word.Length > 4 ? UnwrapTsvField(word[4]).Replace("'", "''") : "");
+                lstPnlData6.Add(word.Length > 5 ? UnwrapTsvField(word[5]).Replace("'", "''") : "");
+                lstPnlData7.Add(word.Length > 6 ? UnwrapTsvField(word[6]).Replace("'", "''") : "");
+                lstPnlData8.Add(word.Length > 7 ? UnwrapTsvField(word[7]).Replace("'", "''") : "");
+                lstPnlData9.Add(word.Length > 8 ? UnwrapTsvField(word[8]).Replace("'", "''") : "");
+                lstPnlData10.Add(word.Length > 9 ? UnwrapTsvField(word[9]).Replace("'", "''") : "");
+                lstPnlData11.Add(word.Length > 10 ? UnwrapTsvField(word[10]).Replace("'", "''") : "");
+                lstPnlData12.Add(word.Length > 11 ? UnwrapTsvField(word[11]).Replace("'", "''") : "");
+                lstPnlData13.Add(word.Length > 12 ? UnwrapTsvField(word[12]).Replace("'", "''") : "");
+                lstPnlData14.Add(word.Length > 13 ? UnwrapTsvField(word[13]).Replace("'", "''") : "");
+                lstPnlData15.Add(word.Length > 14 ? UnwrapTsvField(word[14]).Replace("'", "''") : "");
+                lstPnlData16.Add(word.Length > 15 ? UnwrapTsvField(word[15]).Replace("'", "''") : "");
+                lstPnlData17.Add(word.Length > 16 ? UnwrapTsvField(word[16]).Replace("'", "''") : "");
+                lstPnlData18.Add(word.Length > 17 ? UnwrapTsvField(word[17]).Replace("'", "''") : "");
+                lstPnlData19.Add(word.Length > 18 ? UnwrapTsvField(word[18]).Replace("'", "''") : "");
+                lstPnlData20.Add(word.Length > 19 ? UnwrapTsvField(word[19]).Replace("'", "''") : "");
+                lstPnlData21.Add(word.Length > 20 ? UnwrapTsvField(word[20]).Replace("'", "''") : "");
+                lstPnlData22.Add(word.Length > 21 ? UnwrapTsvField(word[21]).Replace("'", "''") : "");
+                lstPnlData23.Add(word.Length > 22 ? UnwrapTsvField(word[22]).Replace("'", "''") : "");
+                lstPnlData24.Add(word.Length > 23 ? UnwrapTsvField(word[23]).Replace("'", "''") : "");
+                lstPnlData25.Add(word.Length > 24 ? UnwrapTsvField(word[24]).Replace("'", "''") : "");
+                lstPnlData26.Add(word.Length > 25 ? UnwrapTsvField(word[25]).Replace("'", "''") : "");
+                lstPnlData27.Add(word.Length > 26 ? UnwrapTsvField(word[26]).Replace("'", "''") : "");
+                lstPnlData28.Add(word.Length > 27 ? UnwrapTsvField(word[27]).Replace("'", "''") : "");
+                lstPnlData29.Add(word.Length > 28 ? UnwrapTsvField(word[28]).Replace("'", "''") : "");
+                lstPnlData30.Add(word.Length > 29 ? UnwrapTsvField(word[29]).Replace("'", "''") : "");
+                lstPnlData31.Add(word.Length > 30 ? UnwrapTsvField(word[30]).Replace("'", "''") : "");
+                lstPnlData32.Add(word.Length > 31 ? UnwrapTsvField(word[31]).Replace("'", "''") : "");
+                lstPnlData33.Add(word.Length > 32 ? UnwrapTsvField(word[32]).Replace("'", "''") : "");
+                lstPnlData34.Add(word.Length > 33 ? UnwrapTsvField(word[33]).Replace("'", "''") : "");
+                lstPnlData35.Add(word.Length > 34 ? UnwrapTsvField(word[34]).Replace("'", "''") : "");
+                lstPnlData36.Add(word.Length > 35 ? UnwrapTsvField(word[35]).Replace("'", "''") : "");
+                lstPnlData37.Add(word.Length > 36 ? UnwrapTsvField(word[36]).Replace("'", "''") : "");
+                lstPnlData38.Add(word.Length > 37 ? UnwrapTsvField(word[37]).Replace("'", "''") : "");
+                lstPnlData39.Add(word.Length > 38 ? UnwrapTsvField(word[38]).Replace("'", "''") : "");
+                lstPnlData40.Add(word.Length > 39 ? UnwrapTsvField(word[39]).Replace("'", "''") : "");
+                lstPnlData41.Add(word.Length > 40 ? UnwrapTsvField(word[40]).Replace("'", "''") : "");
+                lstPnlData42.Add(word.Length > 41 ? UnwrapTsvField(word[41]).Replace("'", "''") : "");
+                lstPnlData43.Add(word.Length > 42 ? UnwrapTsvField(word[42]).Replace("'", "''") : "");
+                lstPnlData44.Add(word.Length > 43 ? UnwrapTsvField(word[43]).Replace("'", "''") : "");
+                lstPnlData45.Add(word.Length > 44 ? UnwrapTsvField(word[44]).Replace("'", "''") : "");
+                lstPnlData46.Add(word.Length > 45 ? UnwrapTsvField(word[45]).Replace("'", "''") : "");
+                lstPnlData47.Add(word.Length > 46 ? UnwrapTsvField(word[46]).Replace("'", "''") : "");
+                lstPnlData48.Add(word.Length > 47 ? UnwrapTsvField(word[47]).Replace("'", "''") : "");
+                lstPnlData49.Add(word.Length > 48 ? UnwrapTsvField(word[48]).Replace("'", "''") : "");
+                lstPnlData50.Add(word.Length > 49 ? UnwrapTsvField(word[49]).Replace("'", "''") : "");
+                lstPnlData51.Add(word.Length > 50 ? UnwrapTsvField(word[50]).Replace("'", "''") : "");
 
                 strline = txtReader.ReadLine();
             }
