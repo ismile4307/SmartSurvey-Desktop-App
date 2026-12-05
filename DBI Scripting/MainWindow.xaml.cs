@@ -66,7 +66,16 @@ namespace DBI_Scripting
         private void btnSettingsServer_Click(object sender, RoutedEventArgs e)
         {
             FrmServerAddress frmServerAddress = new FrmServerAddress();
-            frmServerAddress.ShowDialog();
+            if (frmServerAddress.ShowDialog() == true)
+            {
+                // The server was switched: no restart needed, but the login belongs to the old server
+                lblServerName.Content = "Server URL : " + StaticClass.SERVER_URL;
+                if (StaticClass.success_check_user() == false)
+                {
+                    FrmLogin myFrmLogin = new FrmLogin();
+                    myFrmLogin.ShowDialog();
+                }
+            }
         }
 
         private void btnAddProject_Click(object sender, RoutedEventArgs e)
@@ -98,7 +107,7 @@ namespace DBI_Scripting
                 txtWriter.Close();
             }
 
-            StaticClass.SERVER_URL = Properties.Settings.Default.ServerAddress;
+            StaticClass.SERVER_URL = ServerStore.GetSelected();
             this.Activated += AfterLoading;
             lblServerName.Content = "Server URL : " + StaticClass.SERVER_URL;
         }

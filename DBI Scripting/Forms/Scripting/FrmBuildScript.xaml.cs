@@ -32,7 +32,8 @@ namespace DBI_Scripting.Forms.Scripting
     public partial class FrmBuildScript : Window
     {
         #region Define global variables
-        private String serverAddress = "https://rms.luminariesbd.xyz";
+        // Written to T_ProjectInfo.WebServerAddress: the server in use when the script is built
+        private String serverAddress = StaticClass.SERVER_URL;
         private String myPath;
 
         ProjectInfoScript projectInfoScript;

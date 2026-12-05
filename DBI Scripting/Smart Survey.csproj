@@ -366,6 +366,7 @@
     <Compile Include="Classes\SQLite.cs" />
     <Compile Include="Classes\SQLiteAnsDB.cs" />
     <Compile Include="Classes\SQLiteTime.cs" />
+    <Compile Include="Classes\ServerStore.cs" />
     <Compile Include="Classes\StaticClass.cs" />
     <Compile Include="Classes\TableStructure.cs" />
     <Compile Include="Classes\updateFIFSInfo.cs" />

@@ -1,12 +1,49 @@
 ﻿<Window x:Name="frmServerAddress" x:Class="DBI_Scripting.Forms.FrmServerAddress"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Server Address" Height="173.227" Width="619.537" Loaded="frmServerAddress_Loaded" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
-    <Grid>
-        <Label Content="Server Address" HorizontalAlignment="Left" Margin="253,10,0,0" VerticalAlignment="Top"/>
-        <Button x:Name="btnSave" Content="Save" HorizontalAlignment="Left" Margin="258,68,0,0" VerticalAlignment="Top" Width="75" Click="btnSave_Click"/>
-        <Button x:Name="btnClose" Content="Close" HorizontalAlignment="Left" Margin="258,107,0,0" VerticalAlignment="Top" Width="75" Click="btnClose_Click" RenderTransformOrigin="0.53,0.888"/>
-        <ComboBox x:Name="comServerAddress" HorizontalAlignment="Left" Margin="124,37,0,0" VerticalAlignment="Top" Width="371"/>
+        Title="Server Address" Height="430" Width="640" Loaded="frmServerAddress_Loaded" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
+        <Label x:Name="lblInUse" Grid.Row="0" Grid.ColumnSpan="2" Content="In use : " FontWeight="Bold" Padding="0,0,0,6"/>
+
+        <ListView x:Name="lstServers" Grid.Row="1" Grid.ColumnSpan="2" SelectionMode="Single"
+                  SelectionChanged="lstServers_SelectionChanged" MouseDoubleClick="lstServers_MouseDoubleClick">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="In use" Width="50" DisplayMemberBinding="{Binding InUse}"/>
+                    <GridViewColumn Header="Name" Width="200" DisplayMemberBinding="{Binding Name}"/>
+                    <GridViewColumn Header="Server Address" Width="330" DisplayMemberBinding="{Binding Url}"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <Label Grid.Row="2" Grid.Column="0" Content="Name" Margin="0,8,8,0"/>
+        <TextBox x:Name="txtName" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Height="24" VerticalContentAlignment="Center"/>
+
+        <Label Grid.Row="3" Grid.Column="0" Content="Server Address" Margin="0,6,8,0"/>
+        <TextBox x:Name="txtAddress" Grid.Row="3" Grid.Column="1" Margin="0,6,0,0" Height="24" VerticalContentAlignment="Center"/>
+
+        <TextBlock x:Name="txtStatus" Grid.Row="4" Grid.ColumnSpan="2" Margin="0,8,0,0" TextWrapping="Wrap" MinHeight="18"/>
+
+        <StackPanel Grid.Row="5" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button x:Name="btnNew" Content="New" Width="70" Margin="0,0,6,0" Click="btnNew_Click" ToolTip="Clear the boxes to type a new server"/>
+            <Button x:Name="btnSaveEntry" Content="Save to List" Width="85" Margin="0,0,6,0" Click="btnSaveEntry_Click" ToolTip="Add the typed server, or update the selected one"/>
+            <Button x:Name="btnRemove" Content="Remove" Width="70" Margin="0,0,6,0" Click="btnRemove_Click"/>
+            <Button x:Name="btnTest" Content="Test Connection" Width="110" Margin="0,0,6,0" Click="btnTest_Click"/>
+            <Button x:Name="btnSave" Content="Use This Server" Width="110" Margin="0,0,6,0" Click="btnSave_Click" FontWeight="Bold"/>
+            <Button x:Name="btnClose" Content="Close" Width="70" Click="btnClose_Click" IsCancel="True"/>
+        </StackPanel>
     </Grid>
 </Window>
