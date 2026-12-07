@@ -459,7 +459,7 @@ namespace DBI_Scripting.Forms.Analytics
                     {
                         if (cur.FilterRow == 0) { cur.FilterRow = r; cur.Filter = t; }
                     }
-                    else if (standard ? (t == "Total" || t == "Base") : IsGeneralBaseRow(t))
+                    else if (standard ? IsStandardBaseRow(t) : IsGeneralBaseRow(t))
                     {
                         if (!cur.HasBase) { cur.HasBase = true; cur.Base = CleanValue(ab[r, 2]); }
                     }
@@ -955,6 +955,21 @@ namespace DBI_Scripting.Forms.Analytics
             {
                 int colon = line.IndexOf(':');
                 return (colon >= 0 ? line.Substring(colon + 1) : line.Substring("Table ".Length)).Trim();
+            }
+
+            /// <summary>
+            /// "Total" / "Base", also with a qualifier in brackets such as "Base (valid responses)"
+            /// (the base row of mean-only tables) — but not answer labels such as "Base coat".
+            /// </summary>
+            private static bool IsStandardBaseRow(string t)
+            {
+                t = t.Trim();
+                foreach (string word in new[] { "Total", "Base" })
+                {
+                    if (t == word) return true;
+                    if (t.StartsWith(word) && t.Substring(word.Length).TrimStart().StartsWith("(")) return true;
+                }
+                return false;
             }
 
             private static bool IsGeneralBaseRow(string t)
