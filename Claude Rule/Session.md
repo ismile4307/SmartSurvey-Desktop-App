@@ -7,13 +7,13 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `089c09a` (CTable Link base fix, see Session 2026-12-07)
-- Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change or the CTable Link fix
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `ab85b5d` (CTable Link and Table Link base fix, see Session 2026-12-07)
+- Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change or the CTable Link and Table Link fixes
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
 
 **Open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
-2. The CTable Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
+2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -105,3 +105,21 @@ In Standard Format, `CTableLinkBuilder.Build()` in `FrmCTableLink2.xaml.cs` took
 
 **Not Done:**
 - The Debug build succeeds, but the changed CTable Link has not been run on a fresh table output
+
+### Fix: Same base rule in the plain Table Link window
+
+**Request:**
+Apply the CTable Link base fix to the Table Link window too, in both apps.
+
+**Fix Applied:**
+- `FrmTableLink2.xaml.cs` had the same exact-match rule (`Total` or `Base`) and got the same `IsStandardBaseRow()`
+- RMS Connect (`E:\MR Tools\RMS Connect (Desk)`) has both fixes as well: CTable Link in `2bac8db`, Table Link in `1bdfef6`, both pushed
+
+**Files Changed:**
+- `DBI Scripting/Forms/Analytics/FrmTableLink2.xaml.cs`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Commit:** `ab85b5d` - Table Link: read the base from "Base (valid responses)" rows (pushed to `origin/master`)
+
+**Not Done:**
+- The Debug build succeeds, but the changed Table Link has not been run on a table output
