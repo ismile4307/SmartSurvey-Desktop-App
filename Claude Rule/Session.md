@@ -2,17 +2,18 @@
 
 ---
 
-## Resume Here (state on 2026-12-06)
+## Resume Here (state on 2026-12-07)
 
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `77a9c2e` (server list change, see Session 2026-12-05)
-- Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `089c09a` (CTable Link base fix, see Session 2026-12-07)
+- Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change or the CTable Link fix
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
 
 **Open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
+2. The CTable Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -78,3 +79,29 @@ Settings > Server was a drop-down of four fixed addresses. Saving wrote the addr
 
 **Not Done:**
 - The Debug build succeeds, but the new server window has not been tried in the running app
+
+---
+
+## Session: 2026-12-07
+
+### Fix: Blank Base on the Index sheet for mean-only tables (CTable Link)
+
+**Problem:**
+In `D:\Others Projects\Coats\Interior Premium\Data Analysis\01.Coats (Interior Premium) - Tables_Final.xlsx`, 10 of the 88 tables had no Base on the Index sheet (Tables 30, 31, 33, 34, 36, 37, 46, 47, 48, 49).
+
+**Root Cause:**
+In Standard Format, `CTableLinkBuilder.Build()` in `FrmCTableLink2.xaml.cs` took a table's base only from a column A row labelled exactly `Total` or `Base`. The 10 tables are mean-only tables whose base row is labelled `Base (valid responses)`, so no base was found.
+
+**Fix Applied:**
+- New `IsStandardBaseRow()`: accepts `Total` or `Base`, alone or followed by a qualifier in brackets, e.g. `Base (valid responses)`. Answer labels such as `Base coat` are still not a base row
+- The "Total" to "Base" rename and the spacing row rules still match the exact label `Total`, so they are unchanged
+- The workbook itself was repaired by hand: the 10 blank Base cells on the Index sheet were filled from each table's `Base (valid responses)` row. The tool cannot be re-run on it, because a sheet already processed with Standard Format is refused
+
+**Files Changed:**
+- `DBI Scripting/Forms/Analytics/FrmCTableLink2.xaml.cs`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Commit:** `089c09a` - CTable Link: read the base from "Base (valid responses)" rows (pushed to `origin/master`)
+
+**Not Done:**
+- The Debug build succeeds, but the changed CTable Link has not been run on a fresh table output
