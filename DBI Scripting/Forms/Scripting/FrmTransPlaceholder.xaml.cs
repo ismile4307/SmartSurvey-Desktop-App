@@ -101,6 +101,7 @@ namespace DBI_Scripting.Forms.Scripting
                             dr["QType"].ToString() == "17" ||
                             dr["QType"].ToString() == "18" ||
                             dr["QType"].ToString() == "19" ||
+                            dr["QType"].ToString() == "21" ||
                             dr["QType"].ToString() == "60")
                         {
                             List<AttributeMain> listOfAttribute = getAttributeList(connDB.sqlite_conn, qid);

@@ -350,7 +350,7 @@ namespace DBI_Scripting.Forms.Scripting
 
                     // ── SKIP (no answer collected) ────────────────────────────────
                     if (qType == "6" || qType == "9" || qType == "11" ||
-                        qType == "16" || qType == "49")
+                        qType == "16" || qType == "21" || qType == "49")
                     { currentIndex++; continue; }
 
                     // ── Generate & save answer ────────────────────────────────────

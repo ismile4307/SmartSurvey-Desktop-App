@@ -222,6 +222,7 @@ Terminate Question not exist
 | `*MAXDIFF` | 40 | MaxDiff |
 | `*GPS` | 41 | GPS location |
 | `*FORM` | 48 | Form (multi-field) |
+| `*IMGLIST` | 21 | Image list, display only: attribute list like `*SR`/`*MR`, each attribute `*PICT "file"` |
 | `*INFO` | 49 | Info/display only |
 | `*END` | 50 | End of interview |
 | `*TERMINATE` | 51 | Terminate interview |

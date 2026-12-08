@@ -2529,6 +2529,11 @@ namespace DBI_Scripting.Forms.Scripting
 
                 }
                 //Question Type
+                else if (myText.ToUpper().Trim().Contains("*IMGLIST"))
+                {
+                    // Image list (display only): attribute list like *SR/*MR, each attribute's image from *PICT "file"
+                    myQuestion.QType = "21"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim());
+                }
                 else if (myText.ToUpper().Trim().Contains("*SR") && !myText.ToUpper().Trim().Contains("*GRIDSR"))
                 { myQuestion.QType = "1"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*MR") && !myText.ToUpper().Trim().Contains("*GRIDMR"))
@@ -4439,6 +4444,8 @@ namespace DBI_Scripting.Forms.Scripting
 
                     }
                     //Question Type
+                    else if (myText.ToUpper().Trim().Contains("*IMGLIST"))
+                    { txtWriter.WriteLine("Line : " + dicLine[i + ln1 + 1] + " Invlaid Syntax, " + word[n].Trim() + " Should not exist"); }
                     else if (myText.ToUpper().Trim().Contains("*SR") && !myText.ToUpper().Trim().Contains("*GRIDSR"))
                     { txtWriter.WriteLine("Line : " + dicLine[i + ln1 + 1] + " Invlaid Syntax, " + word[n].Trim() + " Should not exist"); }
                     else if (myText.ToUpper().Trim().Contains("*MR") && !myText.ToUpper().Trim().Contains("*GRIDMR"))
@@ -4942,6 +4949,11 @@ namespace DBI_Scripting.Forms.Scripting
 
                 }
                 //Question Type
+                else if (myText.ToUpper().Trim().Contains("*IMGLIST"))
+                {
+                    // Image list (display only): attribute list like *SR/*MR, each attribute's image from *PICT "file"
+                    myQuestion.QType = "21"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim());
+                }
                 else if (myText.ToUpper().Trim().Contains("*SR") && !myText.ToUpper().Trim().Contains("*GRIDSR"))
                 { myQuestion.QType = "1"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*MR") && !myText.ToUpper().Trim().Contains("*GRIDMR"))
@@ -9704,6 +9716,7 @@ namespace DBI_Scripting.Forms.Scripting
             listOfKeyWords.Add("DROPDOWNLIST");
             listOfKeyWords.Add("DRAGDROP");
             listOfKeyWords.Add("FORM");
+            listOfKeyWords.Add("IMGLIST");
             listOfKeyWords.Add("INFO");
             listOfKeyWords.Add("MAXDIFF");
             listOfKeyWords.Add("GPS");
@@ -10008,7 +10021,7 @@ namespace DBI_Scripting.Forms.Scripting
                             }
                         }
                     }
-                    else if (qtype == "1" || (qtype == "2"))
+                    else if (qtype == "1" || (qtype == "2") || qtype == "21")
                     {
                         if (!dicQidVsAttributeList.ContainsKey(qid))
                         {
@@ -10030,6 +10043,8 @@ namespace DBI_Scripting.Forms.Scripting
                                     listOfErrorMsg.Add(qid + " - Attribute properties should not exist");
                                 else if (listOfAttribute[x].LinkId2 != "" && listOfAttribute[x].LinkId2 != null)
                                     listOfErrorMsg.Add(qid + " - Attribute properties should not exist");
+                                else if (qtype == "21" && string.IsNullOrEmpty(listOfAttribute[x].ForceAndMsgOpt))
+                                    _buildWarnings.Add("Warning : Question " + qid + " : image list attribute " + listOfAttribute[x].AttributeValue + " has no *PICT \"file\", the app shows a placeholder image");
 
                                 //if (listOfAttribute[x].LinkId2 == "" || listOfAttribute[x].LinkId2 == null)
                                 //    listOfErrorMsg.Add( qid + " - Invalid attribute properties, Must have qtype");

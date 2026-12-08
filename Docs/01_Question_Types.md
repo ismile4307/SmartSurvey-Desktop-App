@@ -412,6 +412,33 @@ Please allocate 100 points across the following.
 
 ---
 
+### Type 21 — Image List (`*IMGLIST`)
+
+**QType ID:** `21`
+**Keyword:** `*IMGLIST`
+
+Display-only list of images. Takes an attribute list like `*SR` / `*MR`; each attribute's image
+comes from `*PICT "file"` and its label is shown under the image (an empty label shows the image
+only). No response is collected: the interviewer shows the images and presses Next.
+
+**Syntax:**
+```
+*QUESTION Q5 *IMGLIST *COLUMN 2
+Please show these brands to the respondent.
+1: Brand Alpha *PICT "alpha.png"
+2: Brand Beta *PICT "beta.png"
+3: Brand Gamma *PICT "gamma.png"
+```
+
+**Common Modifiers:** `*COLUMN n`, `*INCLUDE [QId]`, `*EXCLUDE [QId]`, `*USELIST "name"`, `*RANDOM`, `*ROT`, `*PICT "path"` (question image above the list)
+
+**Notes:**
+- The attribute list is required; the build reports `Attribute missing` without it
+- An attribute without `*PICT` builds with a warning and the app shows a placeholder image
+- Attribute images are stored in `T_OptAttribute.ForceAndMsgOpt`, the same field `*SR` / `*MR` option images use
+
+---
+
 ### Type 22 — Autocomplete (`*AUTOCOMPLETE` / `*AUTOCOMPLETELIST`)
 
 **QType ID:** `22`
@@ -776,6 +803,7 @@ Every script **must** include these four QIds or the compiler will report errors
 | 15 | `*TIME` | Date/Time | No | No |
 | 16 | `*CAPTUREIMAGE` | Capture | No | No |
 | 17 | `*NUMLISTTOTAL` | Numeric List | Yes | No |
+| 21 | `*IMGLIST` | Display | Yes | No |
 | 22 | `*AUTOCOMPLETE` / `*AUTOCOMPLETELIST` | Choice | Optional | Optional |
 | 23 | `*AUTOCOMPLETEANS` | Choice | No | No |
 | 24 | `*DROPDOWN` / `*DROPDOWNLIST` | Choice | Optional | Optional |

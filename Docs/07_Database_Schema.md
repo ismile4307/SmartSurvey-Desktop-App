@@ -110,6 +110,7 @@ One row per question in the English body. All columns are TEXT.
 | `15` | `*TIME` | Time input |
 | `16` | `*CAPTUREIMAGE` | Photo capture |
 | `17` | `*NUMLISTTOTAL` | Numeric list with running total |
+| `21` | `*IMGLIST` | Image list (display only) |
 | `22` | `*AUTOCOMPLETE` / `*AUTOCOMPLETELIST` | Autocomplete dropdown |
 | `23` | `*AUTOCOMPLETEANS` | Autocomplete answer display |
 | `24` | `*DROPDOWN` / `*DROPDOWNLIST` | Dropdown select |
