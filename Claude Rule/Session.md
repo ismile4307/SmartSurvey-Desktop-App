@@ -178,7 +178,7 @@ Build Script copies `QType.ini` into `T_QType` of every script database, and the
 - Both copies changed and identical: `Publish/QType.ini` and `DBI Scripting/bin/Debug/QType.ini`
 - The rest of the Publish folder already matched the Debug build
 
-**Commit:** `75b5229` - QType.ini: QType 21 is Image List, not reported (same as *INFO) (not pushed)
+**Commit:** `75b5229` - QType.ini: QType 21 is Image List, not reported (same as *INFO) (pushed to `origin/master`)
 
 **Not Done:**
 - No script has been built and no download run with the new row
