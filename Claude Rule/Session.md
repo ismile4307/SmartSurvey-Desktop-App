@@ -7,7 +7,7 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `adbf5ac` (`*IMGLIST` question type, see Session 2026-12-08). The rebuilt exe for it is `2ad20d9`, not pushed
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `adbf5ac` (`*IMGLIST` question type, see Session 2026-12-08). The rebuilt exe for it is `2ad20d9`, also pushed
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
 
@@ -161,7 +161,7 @@ Please show these brands to the respondent.
 - `DBI Scripting/Forms/Scripting/FrmTransPlaceholder.xaml.cs`
 - `Docs/01_Question_Types.md`, `Docs/07_Database_Schema.md`, `Claude Rule/Build Script Rule.md`
 
-**Commit:** `adbf5ac` - Build Script: add *IMGLIST question type (QType 21, image list) (pushed to `origin/master`). Rebuilt exe, pdb, zip and Publish exe: `2ad20d9` (not pushed)
+**Commit:** `adbf5ac` - Build Script: add *IMGLIST question type (QType 21, image list) (pushed to `origin/master`). Rebuilt exe, pdb, zip and Publish exe: `2ad20d9` (pushed to `origin/master`)
 
 **Not Done:**
 - No script with `*IMGLIST` has been built, and the result has not been run in the Android app
