@@ -7,14 +7,14 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last pushed code commit: `ab85b5d` (CTable Link and Table Link base fix, see Session 2026-12-07). Last code commit, not pushed: `adbf5ac` (`*IMGLIST` question type, see Session 2026-12-08)
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `adbf5ac` (`*IMGLIST` question type, see Session 2026-12-08). The rebuilt exe for it is `2ad20d9`, not pushed
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
 
 **Open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
-3. `*IMGLIST` (QType 21) compiles, but `bin/Debug/Smart Survey.exe` and `Publish/Smart Survey.exe` are still the old build: Smart Survey was running and locked the exe. Close the app, rebuild, publish and commit the binaries. Then build a script that has an `*IMGLIST` question and run it in the Android app
+3. `*IMGLIST` (QType 21) is built and published, but not tried: build a script that has an `*IMGLIST` question and run it in the Android app
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -161,10 +161,9 @@ Please show these brands to the respondent.
 - `DBI Scripting/Forms/Scripting/FrmTransPlaceholder.xaml.cs`
 - `Docs/01_Question_Types.md`, `Docs/07_Database_Schema.md`, `Claude Rule/Build Script Rule.md`
 
-**Commit:** `adbf5ac` - Build Script: add *IMGLIST question type (QType 21, image list) (not pushed)
+**Commit:** `adbf5ac` - Build Script: add *IMGLIST question type (QType 21, image list) (pushed to `origin/master`). Rebuilt exe, pdb, zip and Publish exe: `2ad20d9` (not pushed)
 
 **Not Done:**
-- The code compiles, but the copy to `bin/Debug` failed because Smart Survey was running. The exe, pdb, zip and Publish exe are not rebuilt and not in the commit
 - No script with `*IMGLIST` has been built, and the result has not been run in the Android app
 - RMS Connect does not have `*IMGLIST`
 - `FrmBuildSPSSScript.xaml.cs` was not changed: QType 21 is in none of its type lists, the same as QType 49
