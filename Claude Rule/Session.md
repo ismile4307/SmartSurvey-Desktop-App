@@ -14,7 +14,7 @@ A new Claude session has no memory of the earlier chats. Read this section first
 **Open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
-3. `*IMGLIST` (QType 21) is built and published, but not tried: build a script that has an `*IMGLIST` question and run it in the Android app
+3. `*IMGLIST` (QType 21) is built and published, but not tried: build a script that has an `*IMGLIST` question and run it in the Android app. Also check that the question stays out of the data download (QType.ini change, `75b5229`)
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -167,3 +167,19 @@ Please show these brands to the respondent.
 - No script with `*IMGLIST` has been built, and the result has not been run in the Android app
 - RMS Connect does not have `*IMGLIST`
 - `FrmBuildSPSSScript.xaml.cs` was not changed: QType 21 is in none of its type lists, the same as QType 49
+
+### Change: QType 21 row in `QType.ini`
+
+**Why:**
+Build Script copies `QType.ini` into `T_QType` of every script database, and the download and report queries select on `T_QType.ShowInReport = '1'`. The QType 21 row was the old `Kids Information` type (ShowInReport 1, ResponseType 2), so an `*IMGLIST` question would be reported although the app saves no answer for it.
+
+**Change:**
+- Row 21 is now `Image List`, ShowInReport 2, ResponseType 0, the same flags as QType 49 (`*INFO`)
+- Both copies changed and identical: `Publish/QType.ini` and `DBI Scripting/bin/Debug/QType.ini`
+- The rest of the Publish folder already matched the Debug build
+
+**Commit:** `75b5229` - QType.ini: QType 21 is Image List, not reported (same as *INFO) (not pushed)
+
+**Not Done:**
+- No script has been built and no download run with the new row
+- Assumes no live project still uses QType 21 as `Kids Information`; scripts built from now on would drop that data from reports
