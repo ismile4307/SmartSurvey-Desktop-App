@@ -7,14 +7,30 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Last code commit, pushed: `adbf5ac` (`*IMGLIST` question type, see Session 2026-12-08). The rebuilt exe for it is `2ad20d9`, also pushed
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
+- Last code commits: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
+- The Android app is a separate repository at `E:\MR Tools\SmartSurvey App\SmartSurvey` (branch `office`, remote `https://github.com/ismile4307/SmartSurvey.git`, its own log in `claude/session.md`). QType 21 was added there in `e032620` (`layout/ImageListLayout.java`). Nothing was changed in that repository from this project
 
-**Open items:**
+**Current task: `*IMGLIST` (QType 21, image list). Code done, testing left.**
+The desktop side is finished and published. What is left is a first real run, which needs the desktop app, a device or emulator, and the user:
+1. Write a small script with an `*IMGLIST` question (syntax in Session 2026-12-08 and in `Docs/01_Question_Types.md`, Type 21), with `*COLUMN 2`, one attribute without `*PICT`, and a second `*IMGLIST` question that uses `*INCLUDE [QId]` on an earlier `*MR` question
+2. Build it in Build Script. Expect `Build successful...` plus one warning line for the attribute without `*PICT`. An `*IMGLIST` question with no attribute lines must fail with `Attribute missing`
+3. In the script database check `T_Question.QType = 21`, `NumberOfColumn = 2`, the image file names in `T_OptAttribute.ForceAndMsgOpt`, and the `T_QType` row `21, Image List, ShowInReport 2, ResponseType 0`
+4. Upload the script and the images (Upload Media), run it in the Android app: tiles in two columns, labels under the images, placeholder for the missing image, the `*INCLUDE` filter applied, Next and Back work
+5. Download the data and confirm the `*IMGLIST` question is not in the output
+6. The Android test harness can show QType 21 without a server: `ManualQuestionHarness` with `-e script imagelist [-e cols N] [-e attrfilter 1|2|5]`
+
+**Decisions still open (ask the user):**
+- An attribute without `*PICT` is a warning. The user has not said whether it should be an error
+- The `QType.ini` row 21 was `Kids Information`. The change assumes no live project uses QType 21 that way; the user has not confirmed it
+- RMS Connect does not have `*IMGLIST`. Port it only if the user asks
+- `FrmBuildSPSSScript.xaml.cs` ignores QType 21, like QType 49. No change is planned
+
+**Other open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
-3. `*IMGLIST` (QType 21) is built and published, but not tried: build a script that has an `*IMGLIST` question and run it in the Android app. Also check that the question stays out of the data download (QType.ini change, `75b5229`)
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -23,7 +39,11 @@ A new Claude session has no memory of the earlier chats. Read this section first
 - Commits go straight to `master` and include the source, the `bin/Debug` exe, pdb and zip, and the Publish exe. Leave out `DBI Scripting/obj/`, `.vs/` and `.claude/settings.local.json`
 - Source files use CRLF line endings. Do not run `sed -i` on them from Git Bash, it strips the CR
 - The sister app RMS Connect is at `E:\MR Tools\RMS Connect (Desk)` (namespace `RMS_Connect`). The two code bases are nearly the same, so a feature can usually be ported by copying the files and renaming the namespace
+- If Smart Survey is running, the build compiles but cannot copy the exe to `bin/Debug` (file locked). Ask the user to close the app, then build again
+- `QType.ini` exists in two tracked copies, `Publish/` and `DBI Scripting/bin/Debug/`. Change both and keep them identical
+- The user asks for commits and pushes one step at a time ("commit", "push"). Do not push without being asked
 - After each piece of work, add a session entry at the bottom of this file
+- This file is the only hand-over between Claude accounts: the memory of one account is not visible to another. Keep this section current
 
 ---
 
