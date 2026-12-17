@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Packaging;
@@ -10,7 +13,10 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.Win32;
 using Excel = Microsoft.Office.Interop.Excel;
@@ -32,19 +38,22 @@ namespace DBI_Scripting.Forms.Analytics
         private const string DefaultIndexSheet = "Index";
         private const string StandardFormat = "Standard Format";
         private const string GeneralFormat = "General Format";
+        private const string BackupFolderName = "Originals";
 
-        private string projectName;
+        private readonly ObservableCollection<CTableFileItem> files = new ObservableCollection<CTableFileItem>();
         private bool isRunning;
+        private volatile bool cancelRequested;
 
         public FrmCTableLink2()
         {
             InitializeComponent();
+            gridFiles.ItemsSource = files;
             Closing += (s, e) =>
             {
                 if (isRunning)
                 {
                     e.Cancel = true;
-                    MessageBox.Show("Please wait until the current run finishes.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("Please wait until the current run finishes (or press Cancel).", Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             };
         }
@@ -53,6 +62,7 @@ namespace DBI_Scripting.Forms.Analytics
         {
             txtRowNo.Text = "2";
             txtColumnNo.Text = "2";
+            txtLinkSheetName.Text = DefaultIndexSheet;
 
             radioTableIndex.IsChecked = true;
 
@@ -66,6 +76,8 @@ namespace DBI_Scripting.Forms.Analytics
 
             string saved = Properties.Settings.Default.PreparedBy;
             comPreparedBy.Text = string.IsNullOrWhiteSpace(saved) ? "Arrowhead Research Pvt. Ltd." : saved;
+
+            lblStatus.Text = "Add one or more table Excel files: Add Files, Add Folder, or drag them onto this window.";
         }
 
         private void btnClose_Click(object sender, RoutedEventArgs e)
@@ -73,33 +85,42 @@ namespace DBI_Scripting.Forms.Analytics
             this.Close();
         }
 
-        private void btnBrowseExcel_Click(object sender, RoutedEventArgs e)
+        // =====================================================================
+        //  File list
+        // =====================================================================
+
+        private static string StartupFolder
+        {
+            get
+            {
+                string p = Properties.Settings.Default.StartupPath;
+                return !string.IsNullOrWhiteSpace(p) && Directory.Exists(p) ? p : "";
+            }
+        }
+
+        private static void RememberFolder(string folder)
+        {
+            if (string.IsNullOrEmpty(folder)) return;
+            Properties.Settings.Default.StartupPath = folder;
+            Properties.Settings.Default.Save();
+        }
+
+        private void btnAddFiles_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                OpenFileDialog openFileDialog1 = new OpenFileDialog();
-                openFileDialog1.InitialDirectory = Properties.Settings.Default.StartupPath;
-                openFileDialog1.FileName = "";
-                openFileDialog1.Filter = "Excel File (*.xlsx)|*.xlsx|All Files (*.*)|*.*";
-                if (openFileDialog1.ShowDialog() != true)
+                var dlg = new OpenFileDialog
+                {
+                    Title = "Select table Excel files (Ctrl or Shift + click to select several)",
+                    InitialDirectory = StartupFolder,
+                    Filter = "Excel File (*.xlsx)|*.xlsx|All Files (*.*)|*.*",
+                    Multiselect = true
+                };
+                if (dlg.ShowDialog(this) != true || dlg.FileNames.Length == 0)
                     return;
 
-                string path = openFileDialog1.FileName;
-                txtAnalysisExcelPath.Text = path;
-                projectName = Path.GetFileNameWithoutExtension(path);
-
-                Properties.Settings.Default.StartupPath = Path.GetDirectoryName(path);
-                Properties.Settings.Default.Save();
-
-                // Only READ the sheet names here — the file is not touched until Run.
-                List<string> sheets = ReadSheetNames(path);
-                txtTableSheetName.Text = GuessTableSheet(sheets);
-                txtLinkSheetName.Text = DefaultIndexSheet;
-
-                progressBar1.Value = 0;
-                lblStatus.Text = sheets == null
-                    ? "File selected. Sheet names will be checked when you press Run."
-                    : $"File selected — {sheets.Count} sheet(s): {string.Join(", ", sheets)}";
+                RememberFolder(Path.GetDirectoryName(dlg.FileNames[0]));
+                AddPaths(dlg.FileNames);
             }
             catch (Exception ex)
             {
@@ -107,12 +128,230 @@ namespace DBI_Scripting.Forms.Analytics
             }
         }
 
-        /// <summary>Reads worksheet names straight from the .xlsx package (no Excel needed). Returns null if unreadable.</summary>
+        private void btnAddFolder_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
+                {
+                    dlg.Description = chkSubfolders.IsChecked == true
+                        ? "Select a folder: every .xlsx in it and in its subfolders will be added"
+                        : "Select a folder: every .xlsx in it will be added";
+                    dlg.SelectedPath = StartupFolder;
+                    dlg.ShowNewFolderButton = false;
+                    if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                        return;
+
+                    RememberFolder(dlg.SelectedPath);
+                    AddPaths(new[] { dlg.SelectedPath });
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+        }
+
+        private void Window_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = !isRunning && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void Window_Drop(object sender, DragEventArgs e)
+        {
+            if (isRunning || !e.Data.GetDataPresent(DataFormats.FileDrop))
+                return;
+            var paths = e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (paths != null && paths.Length > 0)
+                AddPaths(paths);
+        }
+
+        /// <summary>Adds files and the .xlsx files of folders, checks each one, and skips duplicates and Excel lock files.</summary>
+        private void AddPaths(IEnumerable<string> paths)
+        {
+            bool subfolders = chkSubfolders.IsChecked == true;
+            var found = new List<string>();
+            foreach (string p in paths)
+            {
+                if (Directory.Exists(p))
+                {
+                    try
+                    {
+                        found.AddRange(Directory.EnumerateFiles(p, "*.xlsx", subfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                                                .Where(f => !IsInBackupFolder(f))
+                                                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Could not read the folder '{p}':\n{ex.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
+                else if (File.Exists(p))
+                {
+                    found.Add(p);
+                }
+            }
+
+            int added = 0, duplicates = 0, ignored = 0;
+            Cursor = Cursors.Wait;
+            try
+            {
+                foreach (string f in found)
+                {
+                    string name = Path.GetFileName(f);
+                    if (name.StartsWith("~$") || !string.Equals(Path.GetExtension(f), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ignored++;
+                        continue;
+                    }
+                    string full = Path.GetFullPath(f);
+                    if (files.Any(x => string.Equals(x.FilePath, full, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        duplicates++;
+                        continue;
+                    }
+                    var item = new CTableFileItem(full);
+                    Inspect(item);
+                    files.Add(item);
+                    added++;
+                }
+            }
+            finally
+            {
+                Cursor = null;
+            }
+
+            progressBar1.Value = 0;
+            var parts = new List<string> { $"{added} file(s) added" };
+            if (duplicates > 0) parts.Add($"{duplicates} already in the list");
+            if (ignored > 0) parts.Add($"{ignored} skipped (not .xlsx or an Excel temp file)");
+            if (found.Count == 0) parts = new List<string> { "No .xlsx files found" };
+            lblStatus.Text = string.Join(", ", parts) + $". {files.Count(x => x.Include)} of {files.Count} file(s) ticked.";
+        }
+
+        /// <summary>Backups made by this window sit in an "Originals" folder: never index them again from a folder scan.</summary>
+        private static bool IsInBackupFolder(string path)
+        {
+            string dir = Path.GetFileName(Path.GetDirectoryName(path) ?? "");
+            return string.Equals(dir, BackupFolderName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Reads the file without Excel: sheet names, table sheet guess, lock and "already indexed" checks.</summary>
+        private static void Inspect(CTableFileItem item)
+        {
+            List<string> sheets = ReadSheetNames(item.FilePath);
+            if (sheets == null)
+            {
+                item.Sheets = new List<string>();
+                item.TableSheet = DefaultTableSheet;
+                item.Include = false;
+                item.SetStatus("Cannot read this file (not a valid .xlsx, or password protected)", "Error");
+                return;
+            }
+
+            item.Sheets = sheets.Where(s => !string.Equals(s, DefaultIndexSheet, StringComparison.OrdinalIgnoreCase)).ToList();
+            item.TableSheet = GuessTableSheet(sheets);
+
+            string actual = FindName(sheets, item.TableSheet) ?? (item.TableSheet == DefaultTableSheet ? FindName(sheets, "Sheet1") : null);
+            if (actual == null || (item.TableSheet != DefaultTableSheet && FindName(sheets, DefaultTableSheet) == null && FindName(sheets, "Sheet1") == null))
+            {
+                item.Include = false;
+                item.SetStatus(item.TableSheet.Length == 0
+                    ? "No table sheet found"
+                    : $"No \"Table\" sheet: \"{item.TableSheet}\" picked. Check the Table Sheet, then tick the file", "Warn");
+                return;
+            }
+
+            if (IsFileLocked(item.FilePath))
+            {
+                item.SetStatus("Open in another program (Excel?). Close it before Run", "Warn");
+                return;
+            }
+
+            string a1 = ReadCellA1(item.FilePath, actual);
+            if (a1 != null && a1.StartsWith("Project : "))
+                item.SetStatus("Already indexed: will be re-indexed", "Info");
+            else
+                item.SetStatus("Ready", "Ok");
+        }
+
+        private static string FindName(List<string> sheets, string name)
+        {
+            return sheets.FirstOrDefault(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void btnRemove_Click(object sender, RoutedEventArgs e)
+        {
+            RemoveSelected();
+        }
+
+        private void RemoveSelected()
+        {
+            if (isRunning) return;
+            foreach (CTableFileItem item in gridFiles.SelectedItems.Cast<CTableFileItem>().ToList())
+                files.Remove(item);
+            lblStatus.Text = $"{files.Count} file(s) in the list.";
+        }
+
+        private void btnClear_Click(object sender, RoutedEventArgs e)
+        {
+            if (isRunning) return;
+            files.Clear();
+            progressBar1.Value = 0;
+            lblStatus.Text = "List cleared.";
+        }
+
+        private void gridFiles_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Delete && !(e.OriginalSource is System.Windows.Controls.TextBox))
+            {
+                RemoveSelected();
+                e.Handled = true;
+            }
+        }
+
+        private void chkAll_Click(object sender, RoutedEventArgs e)
+        {
+            bool on = ((System.Windows.Controls.CheckBox)sender).IsChecked == true;
+            foreach (CTableFileItem item in files)
+                item.Include = on;
+        }
+
+        /// <summary>Double-click a row (not its tick box or sheet box) to open the file.</summary>
+        private void gridFiles_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (isRunning) return;
+            for (DependencyObject d = e.OriginalSource as DependencyObject; d != null && d != gridFiles; d = VisualTreeHelper.GetParent(d))
+            {
+                if (d is System.Windows.Controls.ComboBox || d is System.Windows.Controls.CheckBox) return;
+                var row = d as DataGridRow;
+                if (row != null)
+                {
+                    var item = row.Item as CTableFileItem;
+                    if (item != null && File.Exists(item.FilePath))
+                    {
+                        try { Process.Start(new ProcessStartInfo(item.FilePath) { UseShellExecute = true }); }
+                        catch (Exception ex) { MessageBox.Show(ex.Message); }
+                    }
+                    return;
+                }
+            }
+        }
+
+        // =====================================================================
+        //  Reading the .xlsx package (no Excel needed)
+        // =====================================================================
+
+        /// <summary>Reads worksheet names straight from the .xlsx package. Returns null if unreadable.</summary>
         private static List<string> ReadSheetNames(string path)
         {
             try
             {
-                using (Package pkg = Package.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                // Package.Open(path, ...) accepts only FileShare.Read/None, which fails while Excel has the file open:
+                // open the file through a stream shared for read/write instead.
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (Package pkg = Package.Open(fs, FileMode.Open, FileAccess.Read))
                 {
                     PackagePart part = pkg.GetPart(new Uri("/xl/workbook.xml", UriKind.Relative));
                     using (Stream s = part.GetStream(FileMode.Open, FileAccess.Read))
@@ -131,60 +370,189 @@ namespace DBI_Scripting.Forms.Analytics
             }
         }
 
+        /// <summary>Text of cell A1 of a sheet, read from the package; null if empty or unreadable.</summary>
+        private static string ReadCellA1(string path, string sheetName)
+        {
+            try
+            {
+                // Package.Open(path, ...) accepts only FileShare.Read/None, which fails while Excel has the file open:
+                // open the file through a stream shared for read/write instead.
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (Package pkg = Package.Open(fs, FileMode.Open, FileAccess.Read))
+                {
+                    var wbUri = new Uri("/xl/workbook.xml", UriKind.Relative);
+                    PackagePart wbPart = pkg.GetPart(wbUri);
+                    XDocument wbDoc;
+                    using (Stream s = wbPart.GetStream(FileMode.Open, FileAccess.Read))
+                        wbDoc = XDocument.Load(s);
+
+                    XElement sheet = wbDoc.Descendants().FirstOrDefault(x => x.Name.LocalName == "sheet" &&
+                                         string.Equals((string)x.Attribute("name"), sheetName, StringComparison.OrdinalIgnoreCase));
+                    XAttribute rid = sheet?.Attributes().FirstOrDefault(a => a.Name.LocalName == "id");
+                    if (rid == null) return null;
+
+                    PackageRelationship rel = wbPart.GetRelationship(rid.Value);
+                    PackagePart sheetPart = pkg.GetPart(PackUriHelper.ResolvePartUri(wbUri, rel.TargetUri));
+
+                    string type = null, value = null, inline = null;
+                    bool found = false;
+                    using (Stream s = sheetPart.GetStream(FileMode.Open, FileAccess.Read))
+                    using (XmlReader xr = XmlReader.Create(s))
+                    {
+                        while (xr.Read())
+                        {
+                            if (xr.NodeType != XmlNodeType.Element) continue;
+                            if (xr.LocalName == "row")
+                            {
+                                string r = xr.GetAttribute("r");
+                                if (r != null && r != "1") return null;   // row 1 has no A1 cell
+                            }
+                            else if (xr.LocalName == "c")
+                            {
+                                if (xr.GetAttribute("r") != "A1") return null;   // first cell is not A1
+                                type = xr.GetAttribute("t");
+                                XElement c = (XElement)XNode.ReadFrom(xr);
+                                value = c.Elements().FirstOrDefault(x => x.Name.LocalName == "v")?.Value;
+                                inline = string.Concat(c.Descendants().Where(x => x.Name.LocalName == "t").Select(x => x.Value));
+                                found = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!found) return null;
+                    if (type == "inlineStr") return inline;
+                    if (type != "s") return value;
+
+                    int index;
+                    if (!int.TryParse(value, out index)) return null;
+                    PackageRelationship ssRel = wbPart.GetRelationshipsByType(
+                        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings").FirstOrDefault();
+                    if (ssRel == null) return null;
+                    PackagePart ssPart = pkg.GetPart(PackUriHelper.ResolvePartUri(wbUri, ssRel.TargetUri));
+                    using (Stream s = ssPart.GetStream(FileMode.Open, FileAccess.Read))
+                    using (XmlReader xr = XmlReader.Create(s))
+                    {
+                        int i = -1;
+                        while (xr.Read())
+                        {
+                            if (xr.NodeType == XmlNodeType.Element && xr.LocalName == "si" && ++i == index)
+                            {
+                                XElement si = (XElement)XNode.ReadFrom(xr);
+                                return string.Concat(si.Descendants().Where(x => x.Name.LocalName == "t" &&
+                                                                                 x.Parent.Name.LocalName != "rPh").Select(x => x.Value));
+                            }
+                        }
+                    }
+                    return null;
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         private static string GuessTableSheet(List<string> sheets)
         {
-            if (sheets == null || sheets.Contains(DefaultTableSheet) || sheets.Contains("Sheet1"))
+            if (sheets == null || FindName(sheets, DefaultTableSheet) != null || FindName(sheets, "Sheet1") != null)
                 return DefaultTableSheet;   // "Sheet1" is renamed to "Table" on Run
-            return sheets.FirstOrDefault(s => s != DefaultIndexSheet) ?? "";
+            return sheets.FirstOrDefault(s => !string.Equals(s, DefaultIndexSheet, StringComparison.OrdinalIgnoreCase)) ?? "";
         }
+
+        private static bool IsFileLocked(string path)
+        {
+            try
+            {
+                using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+                return false;
+            }
+            catch (IOException)
+            {
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return true;
+            }
+        }
+
+        // =====================================================================
+        //  Run
+        // =====================================================================
 
         private async void btnRun_Click(object sender, RoutedEventArgs e)
         {
-            CTableLinkOptions options = ReadOptions();
-            if (options == null)
-                return;
+            // Commit a Table Sheet the user is still typing in.
+            gridFiles.CommitEdit(DataGridEditingUnit.Row, true);
 
-            Properties.Settings.Default.PreparedBy = options.PreparedBy;
+            if (files.Count == 0)
+            {
+                MessageBox.Show("Please add one or more Excel files first.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            List<CTableFileItem> jobs = files.Where(f => f.Include).ToList();
+            if (jobs.Count == 0)
+            {
+                MessageBox.Show("No file is ticked. Tick the files to index.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            CTableLinkOptions shared = ReadSharedOptions();
+            if (shared == null)
+                return;
+            bool backup = chkBackup.IsChecked == true;
+
+            Properties.Settings.Default.PreparedBy = shared.PreparedBy;
             Properties.Settings.Default.Save();
 
+            foreach (CTableFileItem item in jobs)
+                item.SetStatus("Waiting", "Info");
+
+            cancelRequested = false;
             SetBusy(true);
+            BatchResult result = null;
             try
             {
-                var builder = new CTableLinkBuilder(options, ReportProgress);
-                int tableCount = await RunOnStaThread(builder.Run);
-
-                progressBar1.Value = progressBar1.Maximum;
-                lblStatus.Text = $"Complete — {tableCount} table(s) indexed successfully.";
-                MessageBox.Show("Index for table has been created successfully", Title, MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (CTableLinkException ex)
-            {
-                progressBar1.Value = 0;
-                lblStatus.Text = ex.Message;
-                MessageBox.Show(ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                result = await RunOnStaThread(() => RunBatch(jobs, shared, backup));
             }
             catch (Exception ex)
             {
                 progressBar1.Value = 0;
                 lblStatus.Text = "Failed: " + ex.Message;
-                MessageBox.Show("The operation failed and no changes were saved to the file.\n\n" + ex.Message,
-                                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("The run could not continue.\n\n" + ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
                 SetBusy(false);
             }
+            if (result == null)
+                return;
+
+            progressBar1.Value = progressBar1.Maximum;
+            string summary = result.Summary();
+            lblStatus.Text = "Complete: " + summary;
+
+            string message = jobs.Count == 1 && result.Done == 1
+                ? "Index for table has been created successfully."
+                : "Index run finished.\n\n" + summary.Replace(", ", "\n");
+            if (result.Failed + result.Skipped > 0)
+                message += "\n\nSee the Status column for the reason of each file.";
+            if (backup && result.Done > 0)
+                message += $"\n\nOriginals were copied to the \"{BackupFolderName}\" folder next to each file.";
+            MessageBox.Show(message, Title, MessageBoxButton.OK,
+                            result.Failed + result.Skipped > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
 
-        private CTableLinkOptions ReadOptions()
+        private void btnCancel_Click(object sender, RoutedEventArgs e)
         {
-            string path = txtAnalysisExcelPath.Text.Trim();
-            if (path.Length == 0 || !File.Exists(path))
-            {
-                MessageBox.Show("Please browse and select an Excel file first.");
-                return null;
-            }
+            cancelRequested = true;
+            btnCancel.IsEnabled = false;
+            lblStatus.Text = "Cancelling: stopping after the file that is being indexed now...";
+        }
 
+        /// <summary>Settings shared by every file. Returns null (after telling the user) when one is invalid.</summary>
+        private CTableLinkOptions ReadSharedOptions()
+        {
             bool standard = comLinkFormat.Text != GeneralFormat;
 
             int startRow, startColumn;
@@ -202,31 +570,16 @@ namespace DBI_Scripting.Forms.Analytics
                 return null;
             }
 
-            string tableSheet = txtTableSheetName.Text.Trim();
             string indexSheet = txtLinkSheetName.Text.Trim();
-            if (tableSheet.Length == 0 || indexSheet.Length == 0)
+            if (indexSheet.Length == 0)
             {
-                MessageBox.Show("Please enter both the Table sheet name and the Link sheet name.");
-                return null;
-            }
-            if (string.Equals(tableSheet, indexSheet, StringComparison.OrdinalIgnoreCase))
-            {
-                MessageBox.Show("Table sheet and Link sheet must be different sheets.");
-                return null;
-            }
-
-            if (IsFileLocked(path))
-            {
-                MessageBox.Show("The file is open in another program (probably Excel).\nPlease close it and press Run again.",
-                                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Please enter the Link sheet name.");
+                txtLinkSheetName.Focus();
                 return null;
             }
 
             return new CTableLinkOptions
             {
-                FilePath = path,
-                ProjectName = projectName ?? Path.GetFileNameWithoutExtension(path),
-                TableSheet = tableSheet,
                 IndexSheet = indexSheet,
                 PreparedBy = comPreparedBy.Text.Trim(),
                 StartRow = startRow,
@@ -236,34 +589,148 @@ namespace DBI_Scripting.Forms.Analytics
             };
         }
 
-        private static bool IsFileLocked(string path)
+        private sealed class BatchResult
         {
+            public int Done, Failed, Skipped, Cancelled;
+
+            public string Summary()
+            {
+                var parts = new List<string> { $"{Done} indexed" };
+                if (Failed > 0) parts.Add($"{Failed} failed");
+                if (Skipped > 0) parts.Add($"{Skipped} skipped");
+                if (Cancelled > 0) parts.Add($"{Cancelled} not run (cancelled)");
+                return string.Join(", ", parts);
+            }
+        }
+
+        /// <summary>
+        /// Runs on the STA worker thread. One Excel instance is shared by all files; each file is opened,
+        /// indexed and saved on its own, so a failure leaves that file unchanged and the run moves on.
+        /// </summary>
+        private BatchResult RunBatch(List<CTableFileItem> jobs, CTableLinkOptions shared, bool backup)
+        {
+            // Excel is quit only after RunJobs has returned: then no local of the per-file loop can still
+            // hold a COM reference (Debug builds keep locals alive to the end of their method), and
+            // EXCEL.EXE exits as soon as the run ends.
+            var excel = new ExcelSession();
             try
             {
-                using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
-                return false;
+                return RunJobs(jobs, shared, backup, excel);
             }
-            catch (IOException)
+            finally
             {
-                return true;
+                excel.Dispose();
             }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private BatchResult RunJobs(List<CTableFileItem> jobs, CTableLinkOptions shared, bool backup, ExcelSession excel)
+        {
+            var result = new BatchResult();
+            {
+                for (int i = 0; i < jobs.Count; i++)
+                {
+                    CTableFileItem item = jobs[i];
+                    if (cancelRequested)
+                    {
+                        SetItemStatus(item, "Not run (cancelled)", "Warn");
+                        result.Cancelled++;
+                        continue;
+                    }
+
+                    int index = i;
+                    string prefix = jobs.Count > 1 ? $"File {i + 1} of {jobs.Count} ({item.FileName}): " : "";
+                    Action<string, double> progress = (text, percent) =>
+                        ReportProgress(prefix + text, (index + Math.Max(0, Math.Min(100, percent)) / 100.0) / jobs.Count * 100);
+
+                    string sheet = (item.TableSheet ?? "").Trim();
+                    string skip = null;
+                    if (!File.Exists(item.FilePath)) skip = "Skipped: the file no longer exists";
+                    else if (sheet.Length == 0) skip = "Skipped: no Table Sheet given";
+                    else if (string.Equals(sheet, shared.IndexSheet, StringComparison.OrdinalIgnoreCase))
+                        skip = "Skipped: Table Sheet and Link Sheet must be different sheets";
+                    else if (IsFileLocked(item.FilePath)) skip = "Skipped: open in another program (Excel?). Close it and run again";
+                    if (skip != null)
+                    {
+                        SetItemStatus(item, skip, "Error");
+                        result.Skipped++;
+                        continue;
+                    }
+
+                    SetItemStatus(item, "Indexing...", "Busy");
+                    progress("Starting...", 0);
+                    try
+                    {
+                        if (backup)
+                            BackupOriginal(item.FilePath);
+
+                        CTableLinkOptions opt = shared.For(item.FilePath, sheet);
+                        int count = new CTableLinkBuilder(opt, progress, excel.App).Run();
+
+                        SetItemStatus(item, $"Done: {count} table(s) indexed" + (backup ? ", original backed up" : ""), "Done");
+                        result.Done++;
+                    }
+                    catch (CTableLinkException ex)
+                    {
+                        SetItemStatus(item, "Not indexed: " + OneLine(ex.Message), "Error");
+                        result.Failed++;
+                    }
+                    catch (Exception ex)
+                    {
+                        SetItemStatus(item, "Failed, file not changed: " + OneLine(ex.Message), "Error");
+                        result.Failed++;
+                        excel.DropIfDead();   // Excel crashed: start a new instance for the next file
+                    }
+                }
+            }
+            return result;
+        }
+
+        private static string OneLine(string s)
+        {
+            return (s ?? "").Replace("\r", " ").Replace("\n", " ").Replace("  ", " ").Trim();
+        }
+
+        /// <summary>Copies the file into an "Originals" folder beside it, never overwriting an earlier backup.</summary>
+        private static void BackupOriginal(string path)
+        {
+            string dir = Path.Combine(Path.GetDirectoryName(path), BackupFolderName);
+            Directory.CreateDirectory(dir);
+            string target = Path.Combine(dir, Path.GetFileName(path));
+            if (File.Exists(target))
+                target = Path.Combine(dir, Path.GetFileNameWithoutExtension(path) + "_" +
+                                           DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) +
+                                           Path.GetExtension(path));
+            File.Copy(path, target, false);
+        }
+
+        private void SetItemStatus(CTableFileItem item, string text, string kind)
+        {
+            Dispatcher.BeginInvoke(new Action(() => item.SetStatus(text, kind)));
         }
 
         private void SetBusy(bool busy)
         {
             isRunning = busy;
             btnRun.IsEnabled = !busy;
-            btnBrowseExcel.IsEnabled = !busy;
+            btnCancel.IsEnabled = busy;
             btnClose.IsEnabled = !busy;
+            btnAddFiles.IsEnabled = !busy;
+            btnAddFolder.IsEnabled = !busy;
+            btnRemove.IsEnabled = !busy;
+            btnClear.IsEnabled = !busy;
+            chkSubfolders.IsEnabled = !busy;
+            chkBackup.IsEnabled = !busy;
             comPreparedBy.IsEnabled = !busy;
-            txtTableSheetName.IsEnabled = !busy;
             txtLinkSheetName.IsEnabled = !busy;
             txtRowNo.IsEnabled = !busy;
             txtColumnNo.IsEnabled = !busy;
             comLinkFormat.IsEnabled = !busy;
             radioTableTitle.IsEnabled = !busy;
             radioTableIndex.IsEnabled = !busy;
-            Cursor = busy ? Cursors.Wait : null;
+            foreach (CTableFileItem item in files)
+                item.CanEdit = !busy;
+            Cursor = busy ? Cursors.AppStarting : null;
             if (busy)
             {
                 progressBar1.Minimum = 0;
@@ -276,7 +743,8 @@ namespace DBI_Scripting.Forms.Analytics
         {
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                lblStatus.Text = text;
+                if (!cancelRequested || !isRunning)
+                    lblStatus.Text = text;
                 progressBar1.Value = Math.Max(0, Math.Min(100, percent));
             }));
         }
@@ -297,6 +765,51 @@ namespace DBI_Scripting.Forms.Analytics
         }
 
         // =====================================================================
+        //  File list row
+        // =====================================================================
+
+        public sealed class CTableFileItem : INotifyPropertyChanged
+        {
+            private bool include = true, canEdit = true;
+            private string tableSheet = "", status = "", statusKind = "Ok";
+            private List<string> sheets = new List<string>();
+
+            public CTableFileItem(string path)
+            {
+                FilePath = path;
+                FileName = Path.GetFileName(path);
+                Folder = Path.GetDirectoryName(path);
+            }
+
+            public string FilePath { get; private set; }
+            public string FileName { get; private set; }
+            public string Folder { get; private set; }
+
+            public bool Include { get { return include; } set { include = value; Changed("Include"); } }
+            public bool CanEdit { get { return canEdit; } set { canEdit = value; Changed("CanEdit"); } }
+            public string TableSheet { get { return tableSheet; } set { tableSheet = value; Changed("TableSheet"); } }
+            public List<string> Sheets { get { return sheets; } set { sheets = value; Changed("Sheets"); } }
+            public string Status { get { return status; } }
+            /// <summary>Ok, Info, Warn, Error, Busy or Done: picks the colour of the status text.</summary>
+            public string StatusKind { get { return statusKind; } }
+
+            public void SetStatus(string text, string kind)
+            {
+                status = text;
+                statusKind = kind;
+                Changed("Status");
+                Changed("StatusKind");
+            }
+
+            public event PropertyChangedEventHandler PropertyChanged;
+
+            private void Changed(string name)
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            }
+        }
+
+        // =====================================================================
         //  Worker
         // =====================================================================
 
@@ -305,12 +818,76 @@ namespace DBI_Scripting.Forms.Analytics
             public string FilePath, ProjectName, TableSheet, IndexSheet, PreparedBy;
             public int StartRow, StartColumn;
             public bool StandardFormat, LinkOnTitle;
+
+            /// <summary>A copy of the shared settings for one file.</summary>
+            public CTableLinkOptions For(string filePath, string tableSheet)
+            {
+                var o = (CTableLinkOptions)MemberwiseClone();
+                o.FilePath = filePath;
+                o.ProjectName = Path.GetFileNameWithoutExtension(filePath);
+                o.TableSheet = tableSheet;
+                return o;
+            }
         }
 
         /// <summary>A user-facing problem (bad input, nothing to do). Nothing is saved.</summary>
         private sealed class CTableLinkException : Exception
         {
             public CTableLinkException(string message) : base(message) { }
+        }
+
+        /// <summary>
+        /// One hidden Excel instance for a whole run, started on first use. Disposing it quits Excel
+        /// and releases the COM objects so EXCEL.EXE really exits.
+        /// </summary>
+        private sealed class ExcelSession : IDisposable
+        {
+            private Excel.Application app;
+
+            public Excel.Application App
+            {
+                get
+                {
+                    if (app == null)
+                    {
+                        app = new Excel.Application();
+                        app.Visible = false;
+                        app.DisplayAlerts = false;
+                        app.ScreenUpdating = false;
+                        app.EnableEvents = false;
+                    }
+                    return app;
+                }
+            }
+
+            /// <summary>After a failure: if Excel no longer answers, drop it so the next file starts a new one.</summary>
+            public void DropIfDead()
+            {
+                if (app == null) return;
+                try
+                {
+                    string v = app.Version;
+                }
+                catch
+                {
+                    try { Marshal.ReleaseComObject(app); } catch { }
+                    app = null;
+                }
+            }
+
+            public void Dispose()
+            {
+                if (app != null)
+                {
+                    try { app.Quit(); } catch { }
+                    try { Marshal.ReleaseComObject(app); } catch { }
+                    app = null;
+                }
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
         }
 
         private sealed class TableInfo
@@ -337,26 +914,22 @@ namespace DBI_Scripting.Forms.Analytics
             private readonly Action<string, double> progress;
             private int lastReportTick;
 
-            private Excel.Application app;
+            private readonly Excel.Application app;   // shared by the whole run (ExcelSession); not quit here
             private Excel.Workbook wb;
 
-            public CTableLinkBuilder(CTableLinkOptions options, Action<string, double> progress)
+            public CTableLinkBuilder(CTableLinkOptions options, Action<string, double> progress, Excel.Application app)
             {
                 opt = options;
                 this.progress = progress;
+                this.app = app;
             }
 
+            /// <summary>Opens, indexes and saves one workbook, then closes it. On any error it is closed unsaved.</summary>
             public int Run()
             {
                 try
                 {
                     Report("Opening workbook...", 2, true);
-                    app = new Excel.Application();
-                    app.Visible = false;
-                    app.DisplayAlerts = false;
-                    app.ScreenUpdating = false;
-                    app.EnableEvents = false;
-
                     wb = app.Workbooks.Open(opt.FilePath, 0, false);
 
                     Excel.XlCalculation? oldCalc = null;
@@ -387,13 +960,7 @@ namespace DBI_Scripting.Forms.Analytics
                     try { Marshal.ReleaseComObject(wb); } catch { }
                     wb = null;
                 }
-                if (app != null)
-                {
-                    try { app.Quit(); } catch { }
-                    try { Marshal.ReleaseComObject(app); } catch { }
-                    app = null;
-                }
-                // Release any remaining RCWs so EXCEL.EXE actually exits.
+                // Release this workbook's sheet/range RCWs before the next file; Excel itself stays open.
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
