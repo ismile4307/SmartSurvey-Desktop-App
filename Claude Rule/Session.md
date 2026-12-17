@@ -7,8 +7,8 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Last code commit: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet). See Session 2026-12-17. Rebuilt exe, pdb, zip and Publish exe: `469cd7a` (committed, not pushed yet)
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed. `26e47f6` and the Session.md commit after it are not pushed yet (the user asks for pushes); everything before them is pushed. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
+- Last code commits: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
@@ -32,7 +32,7 @@ The desktop side is finished and published. What is left is a first real run, wh
 **Other open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
-3. CTable Link change of 2026-12-17 (`85626f4`, exe `469cd7a`): re-run it on the Masala Noodles file in the app. Not ported to the Table Link window or to RMS Connect; ask the user before porting
+3. CTable Link / Table Link change of 2026-12-17 (`85626f4`, `26e47f6`): re-run CTable Link on the Masala Noodles file in the app. Tested only by calling the builders on copies, not through the windows
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -234,4 +234,23 @@ Build Script copies `QType.ini` into `T_QType` of every script database, and the
 **Not Done:**
 - (Done later the same day) Rebuilt `bin/Debug` exe, pdb, zip and `Publish/Smart Survey.exe`, still version 1.0.0.7: `469cd7a`
 - The user still has to re-run CTable Link on the Masala Noodles file in the app
-- Not ported to `FrmTableLink2.xaml.cs` or to RMS Connect
+- (Done later the same day) Ported to Table Link and RMS Connect, see the next entry
+
+### Port: same fix in Table Link and in RMS Connect
+
+**Request:**
+Apply the CTable Link fix to the Table Link window and to RMS Connect.
+
+**Change:**
+- `FrmTableLink2.xaml.cs` got the same patch as `85626f4` (class names `TableLink...`). Its extra steps (delete DUMMY rows, remove a `DummyTotal` column B) do not affect an already formatted sheet
+- RMS Connect (`E:\MR Tools\RMS Connect (Desk)`): `FrmCTableLink2.xaml.cs` and `FrmTableLink2.xaml.cs` were identical to the SmartSurvey files before the fix apart from the namespace, so the fixed files were copied with `DBI_Scripting` renamed to `RMS_Connect`
+- Tested through reflection on copies, for SmartSurvey Table Link and both RMS Connect windows: the Masala Noodles file re-indexes to the same result as SmartSurvey CTable Link, a second run changes nothing, and a small raw output indexes correctly
+
+**Files Changed:**
+- `DBI Scripting/Forms/Analytics/FrmTableLink2.xaml.cs`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Commit:** `26e47f6` - Table Link: accept "Base:" titles, space base row, re-index formatted sheets. RMS Connect: `ee6fcbf` (source, exe, pdb, Publish exe). Neither pushed yet
+
+**Not Done:**
+- Neither window has been run by hand in either app
