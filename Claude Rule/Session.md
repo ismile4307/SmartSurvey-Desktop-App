@@ -8,7 +8,7 @@ A new Claude session has no memory of the earlier chats. Read this section first
 
 **Where things stand:**
 - Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Last code commit: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet). See Session 2026-12-17. Its exe, pdb, zip and Publish exe were NOT rebuilt and committed (app was open, exe locked)
+- Last code commit: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet). See Session 2026-12-17. Rebuilt exe, pdb, zip and Publish exe: `469cd7a` (committed, not pushed yet)
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
@@ -32,7 +32,7 @@ The desktop side is finished and published. What is left is a first real run, wh
 **Other open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
-3. CTable Link change of 2026-12-17 (`85626f4`): close Smart Survey, rebuild Debug, publish (exe, pdb, zip, Publish exe) and commit. Not ported to the Table Link window or to RMS Connect; ask the user before porting
+3. CTable Link change of 2026-12-17 (`85626f4`, exe `469cd7a`): re-run it on the Masala Noodles file in the app. Not ported to the Table Link window or to RMS Connect; ask the user before porting
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -232,6 +232,6 @@ Build Script copies `QType.ini` into `T_QType` of every script database, and the
 **Commit:** `85626f4` - CTable Link: accept "Base:" titles, space base row, re-index formatted sheets (pushed to `origin/master`)
 
 **Not Done:**
-- The Debug build compiles, but Smart Survey was running, so `bin/Debug` exe, pdb, zip and `Publish/Smart Survey.exe` were not rebuilt or committed
+- (Done later the same day) Rebuilt `bin/Debug` exe, pdb, zip and `Publish/Smart Survey.exe`, still version 1.0.0.7: `469cd7a`
 - The user still has to re-run CTable Link on the Masala Noodles file in the app
 - Not ported to `FrmTableLink2.xaml.cs` or to RMS Connect
