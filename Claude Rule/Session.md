@@ -7,8 +7,9 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Last code commits: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed. `41244a6` and the Session.md commit after it are not pushed yet (the user asks for pushes). The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
+- Last code commit: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". Table Link and RMS Connect do not have it yet
+- Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
@@ -33,6 +34,7 @@ The desktop side is finished and published. What is left is a first real run, wh
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
 3. CTable Link / Table Link change of 2026-12-17 (`85626f4`, `26e47f6`): re-run CTable Link on the Masala Noodles file in the app. Tested only by calling the builders on copies, not through the windows
+4. Multi-file CTable Link (`41244a6`): try the window by hand in the app (Add Files, Add Folder, drag and drop, Cancel, backups). Then, if the user wants it, bring the same file list to Table Link (`FrmTableLink2`) and to RMS Connect (both windows)
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -254,3 +256,37 @@ Apply the CTable Link fix to the Table Link window and to RMS Connect.
 
 **Not Done:**
 - Neither window has been run by hand in either app
+
+### Feature: multi-file CTable Link
+
+**Request:**
+Index several table Excel files at the same time in CTable Link (Analytics tab).
+
+**Design (agreed with the user):**
+- The single "Table Excel File" box is now a file list (`DataGrid` `gridFiles`, rows are `CTableFileItem`): tick box, File, Folder, Table Sheet (editable drop-down of that file's sheets), Status
+- Add Files (multi-select), Add Folder (with an "Include subfolders" tick box, off by default) and drag and drop of files or folders. Duplicates, `~$` Excel temp files and files inside an `Originals` folder are skipped
+- Each file is checked when added, without Excel (`Inspect()`): sheet names, Table Sheet guess, open in another program (still ticked, checked again at Run), "Already indexed: will be re-indexed" (A1 of the table sheet starts with `Project : `, read by `ReadCellA1()`), and no `Table`/`Sheet1` sheet (added unticked until the user picks the sheet)
+- Prepared By, Link Sheet Name, Index Start, Link Format and Table Mode are shared by all files; the project name is still each file's name
+- Run: `RunBatch()` on the STA thread; one hidden Excel (`ExcelSession`) indexes the ticked files in turn with `CTableLinkBuilder(opt, progress, excel.App)`. Each file is saved only on success; a failure is shown in its row and the run moves on; if Excel died it is restarted for the next file. Overall progress "File i of n (...)", Cancel stops after the current file, summary message at the end
+- "Keep a backup of the originals" (on by default) copies each file into an `Originals` folder beside it before indexing; an existing backup is never overwritten (a timestamped name is used)
+- Double-click a row opens the file; Delete / Remove takes rows out of the list
+
+**Fixes found on the way:**
+- `ReadSheetNames()` always failed: `Package.Open(path, ..., FileShare.ReadWrite)` throws ("Only FileShare.Read and FileShare.None are supported"), so the old Browse button never really read the sheet names. The package is now opened from a `FileStream` shared for read/write, which also works while Excel has the file open
+- Excel stayed running after a batch: it was quit while the per-file loop's frame (and, in Debug builds, its locals) were still alive. The loop is now `RunJobs()` (no inlining) and `ExcelSession.Dispose()` runs after it returns; EXCEL.EXE exits within 2 seconds of the run
+
+**Tested** (through reflection on copies, not through the window by hand):
+- The five new table outputs in `E:\CI Projects\Pj_Masala Noodles\Data Analysis\Final Analysis` (re-exported 2026-12-17 10:37, raw `Sheet1`): 5 indexed in about 3 s, 119 tables, every table with base title, base and a blank row under the base row. A second run showed "Already indexed" for all and changed nothing
+- A locked file was skipped, a file without a Table sheet came in unticked, a subfolder file was added only with "Include subfolders", duplicates were ignored, backups landed in `Originals`
+- The window was rendered to an image to check the layout
+
+**Files Changed:**
+- `DBI Scripting/Forms/Analytics/FrmCTableLink2.xaml`
+- `DBI Scripting/Forms/Analytics/FrmCTableLink2.xaml.cs`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Commit:** `41244a6` - CTable Link: index several Excel files in one run (not pushed yet)
+
+**Not Done:**
+- Not tried by hand in the running app
+- Table Link (`FrmTableLink2`) and RMS Connect do not have the file list yet. The RMS `ReadSheetNames()` has the same `FileShare.ReadWrite` bug
