@@ -7,7 +7,7 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed. `26e47f6` and the Session.md commit after it are not pushed yet (the user asks for pushes); everything before them is pushed. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
 - Last code commits: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
@@ -250,7 +250,7 @@ Apply the CTable Link fix to the Table Link window and to RMS Connect.
 - `DBI Scripting/Forms/Analytics/FrmTableLink2.xaml.cs`
 - `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
 
-**Commit:** `26e47f6` - Table Link: accept "Base:" titles, space base row, re-index formatted sheets. RMS Connect: `ee6fcbf` (source, exe, pdb, Publish exe). Neither pushed yet
+**Commit:** `26e47f6` - Table Link: accept "Base:" titles, space base row, re-index formatted sheets. RMS Connect: `ee6fcbf` (source, exe, pdb, Publish exe). Both pushed
 
 **Not Done:**
 - Neither window has been run by hand in either app
