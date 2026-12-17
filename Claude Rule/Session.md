@@ -7,8 +7,8 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Last code commit: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". Table Link and RMS Connect do not have it yet
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed. `d230955` and the Session.md commit after it are not pushed yet (the user asks for pushes). The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
+- Last code commit: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". `d230955`: the same in Table Link. RMS Connect has both windows: `ec34615` in that repository
 - Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
@@ -34,7 +34,7 @@ The desktop side is finished and published. What is left is a first real run, wh
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
 3. CTable Link / Table Link change of 2026-12-17 (`85626f4`, `26e47f6`): re-run CTable Link on the Masala Noodles file in the app. Tested only by calling the builders on copies, not through the windows
-4. Multi-file CTable Link (`41244a6`): try the window by hand in the app (Add Files, Add Folder, drag and drop, Cancel, backups). Then, if the user wants it, bring the same file list to Table Link (`FrmTableLink2`) and to RMS Connect (both windows)
+4. Multi-file CTable Link (`41244a6`): try the window by hand in the app (Add Files, Add Folder, drag and drop, Cancel, backups). Table Link (`d230955`) and RMS Connect (`ec34615`) have the same file list and need the same check by hand
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -289,4 +289,23 @@ Index several table Excel files at the same time in CTable Link (Analytics tab).
 
 **Not Done:**
 - Not tried by hand in the running app
-- Table Link (`FrmTableLink2`) and RMS Connect do not have the file list yet. The RMS `ReadSheetNames()` has the same `FileShare.ReadWrite` bug
+- (Done later the same day) Table Link and RMS Connect got the file list, see the next entry
+
+### Port: multi-file list in Table Link and in RMS Connect
+
+**Request:**
+Apply the multi-file CTable Link to Table Link and RMS Connect.
+
+**Change:**
+- `FrmTableLink2`: its window code was the same as CTable Link's apart from class names, so the new CTable Link window code was copied with `CTable` renamed to `Table` (title "Set Table Link", heading "Table Link"). Its builder keeps the DUMMY row deletion and the `DummyTotal` column removal; it now takes the shared Excel instance like CTable Link (`new TableLinkBuilder(opt, progress, excel.App)`, no Excel start/quit of its own)
+- RMS Connect (`E:\MR Tools\RMS Connect (Desk)`): both windows (`.xaml` and `.xaml.cs`) are copies of the SmartSurvey files with `DBI_Scripting` renamed to `RMS_Connect`. This also fixes the RMS sheet-name reading bug
+- Tested through reflection on copies for SmartSurvey Table Link, RMS CTable Link and RMS Table Link: the 5 Final Analysis workbooks (already indexed by the user with the new CTable Link, `Originals` folder present) plus a locked file, a file with no Table sheet and a subfolder file. Each window: 6 indexed (121 tables), 1 skipped, the no-Table-sheet file left unticked, backups made, Excel gone 2 s after the run, and the re-indexed workbooks identical to the user's own indexed files (Index date line aside)
+
+**Files Changed:**
+- `DBI Scripting/Forms/Analytics/FrmTableLink2.xaml`, `FrmTableLink2.xaml.cs`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Commit:** `d230955` - Table Link: index several Excel files in one run. RMS Connect: `ec34615` (both windows, exe, pdb, Publish exe). Neither pushed yet
+
+**Not Done:**
+- None of the three ported windows has been tried by hand in the apps
