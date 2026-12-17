@@ -7,7 +7,7 @@
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
-- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed. `41244a6` and the Session.md commit after it are not pushed yet (the user asks for pushes). The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
+- Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
 - Last code commit: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". Table Link and RMS Connect do not have it yet
 - Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
@@ -285,7 +285,7 @@ Index several table Excel files at the same time in CTable Link (Analytics tab).
 - `DBI Scripting/Forms/Analytics/FrmCTableLink2.xaml.cs`
 - `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
 
-**Commit:** `41244a6` - CTable Link: index several Excel files in one run (not pushed yet)
+**Commit:** `41244a6` - CTable Link: index several Excel files in one run (pushed to `origin/master`)
 
 **Not Done:**
 - Not tried by hand in the running app
