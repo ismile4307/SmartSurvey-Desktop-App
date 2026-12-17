@@ -2,13 +2,14 @@
 
 ---
 
-## Resume Here (state on 2026-12-08)
+## Resume Here (state on 2026-12-17)
 
 A new Claude session has no memory of the earlier chats. Read this section first, then the newest session entry at the bottom of the file.
 
 **Where things stand:**
 - Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Last code commits: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
+- Last code commit: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet). See Session 2026-12-17. Its exe, pdb, zip and Publish exe were NOT rebuilt and committed (app was open, exe locked)
+- Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
 - Version is `1.0.0.7` (`DBI Scripting/Properties/AssemblyInfo.cs`); it was not bumped for the server list change, the CTable Link and Table Link fixes or `*IMGLIST`
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
 - The Android app is a separate repository at `E:\MR Tools\SmartSurvey App\SmartSurvey` (branch `office`, remote `https://github.com/ismile4307/SmartSurvey.git`, its own log in `claude/session.md`). QType 21 was added there in `e032620` (`layout/ImageListLayout.java`). Nothing was changed in that repository from this project
@@ -31,6 +32,7 @@ The desktop side is finished and published. What is left is a first real run, wh
 **Other open items:**
 1. The new Settings > Server window compiles but has not been tried in the running app. Check: the list shows, Test Connection works, Use This Server switches without a restart and asks for the login again, and Build Script writes the server in use to `T_ProjectInfo.WebServerAddress`
 2. The CTable Link and Table Link base fix compiles but has not been run on a fresh table output that has `Base (valid responses)` rows
+3. CTable Link change of 2026-12-17 (`85626f4`): close Smart Survey, rebuild Debug, publish (exe, pdb, zip, Publish exe) and commit. Not ported to the Table Link window or to RMS Connect; ask the user before porting
 
 **How the work is done in this project:**
 - Solution `DBI Scripting_SS.sln`, project `DBI Scripting/Smart Survey.csproj` (WPF, .NET Framework, namespace `DBI_Scripting`)
@@ -203,3 +205,33 @@ Build Script copies `QType.ini` into `T_QType` of every script database, and the
 **Not Done:**
 - No script has been built and no download run with the new row
 - Assumes no live project still uses QType 21 as `Kids Information`; scripts built from now on would drop that data from reports
+
+---
+
+## Session: 2026-12-17
+
+### Fix: CTable Link missed "Base:" titles and the blank row under the base row; re-index of formatted sheets
+
+**Problem:**
+`E:\CI Projects\Pj_Masala Noodles\Data Analysis\Final Analysis\01_Tables_Household_Profile_Preference.xlsx` was indexed with Standard Format, but the Index "Filter" column was empty for all 17 tables and no blank row was added under each table's first base row.
+
+**Root Cause (in `CTableLinkBuilder.Build()`, `FrmCTableLink2.xaml.cs`):**
+- A base title line was only recognised as `Base :` (space before the colon). This output writes `Base: All recruited households`
+- The blank row was only inserted after a row labelled exactly `Total`. This output's first base row is already labelled `Base`
+- A sheet already processed with Standard Format (`Project : ` in A1) was refused, so the file could not be re-run
+
+**Fix Applied:**
+- New `IsBaseTitle()` (regex `^Base\s*:`) accepts `Base:` and `Base :`; only taken before the table's base row
+- `TableInfo.BaseRow` records each table's first base row (`IsStandardBaseRow()`); Standard Format inserts a blank row under it when the next row has content and is not `Home`, also when it is labelled `Base`. `Total` rows keep the old rule
+- Re-index mode for a sheet that starts with `Project : `: tables are found by their `Table N` label (title on the next row) or an inline `Table N: ...` line; labels are renumbered, hyperlinks and Home links rebuilt, the Index sheet rebuilt. A base title left inside the table is moved to the empty row under the title. No header block or between-table rows are added, and spacing rows (base, Mean, NPS, Top/Bottom box) are only added where missing, so re-runs change nothing
+- Tested by calling the builder through reflection on copies: the Masala Noodles file (17 tables, base titles filled, blank rows added, second run identical), and a small raw output with `Base:` / `Base` rows (first run correct). The user's original file was not touched
+
+**Files Changed:**
+- `DBI Scripting/Forms/Analytics/FrmCTableLink2.xaml.cs`
+
+**Commit:** `85626f4` - CTable Link: accept "Base:" titles, space base row, re-index formatted sheets (pushed to `origin/master`)
+
+**Not Done:**
+- The Debug build compiles, but Smart Survey was running, so `bin/Debug` exe, pdb, zip and `Publish/Smart Survey.exe` were not rebuilt or committed
+- The user still has to re-run CTable Link on the Masala Noodles file in the app
+- Not ported to `FrmTableLink2.xaml.cs` or to RMS Connect
