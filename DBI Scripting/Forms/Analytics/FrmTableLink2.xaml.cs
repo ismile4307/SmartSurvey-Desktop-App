@@ -6,6 +6,7 @@ using System.IO.Packaging;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -314,7 +315,9 @@ namespace DBI_Scripting.Forms.Analytics
 
         private sealed class TableInfo
         {
-            public int TitleRow;        // original row of "Table N: ..."
+            public int LabelRow;        // original row of a "Table N" label (re-index of a formatted sheet, 0 = none)
+            public int TitleRow;        // original row of "Table N: ..." (or of the title under the label)
+            public int BaseRow;         // original row of the first Base/Total row (0 = none)
             public string Title;
             public int FilterRow;       // original row of first "Base : ..." (0 = none)
             public string Filter;
@@ -432,21 +435,28 @@ namespace DBI_Scripting.Forms.Analytics
                 Func<int, bool> hasValue = r => r >= 1 && r <= lastRow && !dummy[r] && ab[r, 1] != null
                     && Convert.ToString(ab[r, 1], CultureInfo.CurrentCulture).Trim().Length > 0;
 
-                if (standard && text[1] != null && text[1].StartsWith("Project : "))
-                    throw new TableLinkException(
-                        $"Sheet '{tableWs.Name}' has already been processed with Standard Format (it starts with \"Project : \").\n" +
-                        "Please run it on the original table output file. Nothing was changed.");
+                // A sheet that was already formatted with Standard Format starts with "Project : ".
+                // It is re-indexed in place: no header block or table-gap rows are added again.
+                bool reformat = standard && text[1] != null && text[1].StartsWith("Project : ");
 
                 // ---------------------------------------------------------- find tables
-                Report("Scanning tables...", 10, true);
+                Report(reformat ? "Sheet was indexed before — re-indexing the existing layout..." : "Scanning tables...", 10, true);
                 var tables = new List<TableInfo>();
                 TableInfo cur = null;
+                int skipRow = 0;   // title row under a "Table N" label (re-index only)
                 for (int r = 1; r <= lastRow; r++)
                 {
                     string t = eff(r);
-                    if (t == null) continue;
+                    if (t == null || r == skipRow) continue;
 
-                    if (t.StartsWith("Table ") && (!standard || t.Contains(":")))
+                    if (reformat && TableLabelRegex.IsMatch(t.Trim()))
+                    {
+                        // "Table N" label, title on the next row.
+                        cur = new TableInfo { LabelRow = r, TitleRow = r + 1, Title = (eff(r + 1) ?? "").Trim() };
+                        tables.Add(cur);
+                        skipRow = r + 1;
+                    }
+                    else if (t.StartsWith("Table ") && (!standard || t.Contains(":")))
                     {
                         cur = new TableInfo { TitleRow = r, Title = ParseTitle(t) };
                         tables.Add(cur);
@@ -455,13 +465,13 @@ namespace DBI_Scripting.Forms.Analytics
                     {
                         continue;
                     }
-                    else if (t.StartsWith("Base :"))
+                    else if (IsBaseTitle(t))
                     {
-                        if (cur.FilterRow == 0) { cur.FilterRow = r; cur.Filter = t; }
+                        if (cur.FilterRow == 0 && !cur.HasBase) { cur.FilterRow = r; cur.Filter = t.Trim(); }
                     }
                     else if (standard ? IsStandardBaseRow(t) : IsGeneralBaseRow(t))
                     {
-                        if (!cur.HasBase) { cur.HasBase = true; cur.Base = CleanValue(ab[r, 2]); }
+                        if (!cur.HasBase) { cur.HasBase = true; cur.BaseRow = r; cur.Base = CleanValue(ab[r, 2]); }
                     }
                     else if (t == "Home")
                     {
@@ -482,7 +492,35 @@ namespace DBI_Scripting.Forms.Analytics
                     inserts[row] = c + n;
                 };
 
-                if (standard)
+                // First Base/Total row of each table: a blank row goes under it.
+                var firstBaseRows = new HashSet<int>(tables.Where(x => x.BaseRow > 0).Select(x => x.BaseRow));
+
+                if (reformat)
+                {
+                    // Re-index: only add a spacing row where one is still missing, so a re-run never doubles them.
+                    Func<int, bool> needBelow = r => hasValue(r + 1) && (eff(r + 1) ?? "") != "Home";
+                    for (int r = 1; r <= lastRow; r++)
+                    {
+                        string t = eff(r);
+                        if (t == null) continue;
+
+                        if (firstBaseRows.Contains(r) || t == "Total")
+                        {
+                            if (needBelow(r)) addInsert(r + 1, 1);
+                        }
+                        else if (t.StartsWith("Mean") || t.StartsWith("MEAN") || t == "Detractors [0-6]" ||
+                                 t == "TOP 2 BOX [5/4]" || t == "TOP 2 BOX [1/2]" || t == "TOP 2 BOX [09/10]")
+                        {
+                            if (!inserts.ContainsKey(r) && hasValue(r - 1)) addInsert(r, 1);
+                        }
+                        else if (t == "Promoters [9-10]" || t == "BOTTOM 2 BOX [1/2]" || t == "BOTTOM 2 BOX [4/5]" ||
+                                 t == "BOTTOM 3 BOX [01/02/03]")
+                        {
+                            if (needBelow(r)) addInsert(r + 1, 1);
+                        }
+                    }
+                }
+                else if (standard)
                 {
                     int lastContentRow = lastRow;
                     while (lastContentRow > 0 && !hasValue(lastContentRow)) lastContentRow--;
@@ -496,6 +534,11 @@ namespace DBI_Scripting.Forms.Analytics
                         if (t == "Total")
                         {
                             if ((eff(r + 1) ?? "") != "Home") addInsert(r + 1, 1);
+                        }
+                        else if (firstBaseRows.Contains(r))
+                        {
+                            // First base row already labelled "Base" (not "Total").
+                            if (hasValue(r + 1) && (eff(r + 1) ?? "") != "Home") addInsert(r + 1, 1);
                         }
                         else if (t.StartsWith("Mean") || t.StartsWith("MEAN"))
                         {
@@ -534,7 +577,46 @@ namespace DBI_Scripting.Forms.Analytics
 
                 int gridTop = standard ? opt.StartRow + 6 : opt.StartRow + 1;
 
-                if (standard)
+                if (reformat)
+                {
+                    writes[1] = "Project : " + opt.ProjectName;
+                    for (int r = 1; r <= lastRow; r++)
+                        if (eff(r) == "Total") writes[newRow[r]] = "Base";
+
+                    for (int k = 1; k <= tables.Count; k++)
+                    {
+                        TableInfo tb = tables[k - 1];
+                        if (tb.LabelRow == 0)
+                        {
+                            // Title kept inline ("Table N: ...") on the first run — renumber it in place.
+                            int T0 = newRow[tb.TitleRow];
+                            writes[T0] = AsText("Table " + k + ": " + tb.Title);
+                            tb.LinkRow = T0;
+                            continue;
+                        }
+
+                        int L = newRow[tb.LabelRow], R = newRow[tb.TitleRow];
+                        writes[L] = "Table " + k;
+                        labelRows.Add(L);
+                        titleRows.Add(R);
+                        tb.LinkRow = R;
+
+                        // Base title belongs on the row under the title. Move it there when it was left
+                        // inside the table (e.g. "Base:" not recognised on the earlier run) and that row is free.
+                        int frOrig = tb.LabelRow + 2;
+                        if (tb.FilterRow == frOrig)
+                        {
+                            filterRows.Add(newRow[frOrig]);
+                        }
+                        else if (tb.FilterRow > frOrig && !hasValue(frOrig))
+                        {
+                            writes[newRow[frOrig]] = AsText(tb.Filter);
+                            writes[newRow[tb.FilterRow]] = "";
+                            filterRows.Add(newRow[frOrig]);
+                        }
+                    }
+                }
+                else if (standard)
                 {
                     writes[1] = "Project : " + opt.ProjectName;
                     for (int r = 1; r <= lastRow; r++)
@@ -590,7 +672,7 @@ namespace DBI_Scripting.Forms.Analytics
                     {
                         home = newRow[tb.HomeRow];
                     }
-                    else if (k < tables.Count)
+                    else if (k < tables.Count && !reformat)
                     {
                         int c = newRow[tables[k].TitleRow] - (standard ? 6 : 2);
                         int o = c >= 1 && c <= finalLastRow ? origAt[c] : -1;
@@ -950,6 +1032,15 @@ namespace DBI_Scripting.Forms.Analytics
             }
 
             // ------------------------------------------------------------------ text helpers
+
+            private static readonly Regex TableLabelRegex = new Regex(@"^Table\s+\d+$");
+            private static readonly Regex BaseTitleRegex = new Regex(@"^Base\s*:");
+
+            /// <summary>Base title line: "Base : All respondents" or "Base: All respondents".</summary>
+            private static bool IsBaseTitle(string t)
+            {
+                return BaseTitleRegex.IsMatch(t.TrimStart());
+            }
 
             private static string ParseTitle(string line)
             {
