@@ -86,7 +86,7 @@ The following **must not** appear in a language section. The compiler reports `"
 
 | Forbidden keyword | Reason |
 |-------------------|--------|
-| `*SR`, `*MR`, `*OPEN`, `*NUMBER`, `*DATE`, `*TIME` | Type is already set by English section |
+| `*SR`, `*MR`, `*OPEN`, `*NUMBER`, `*DATE`, `*TIME`, `*TIMER` | Type is already set by English section |
 | `*GRIDSR`, `*GRIDMR`, `*GRIDOPEN`, `*GRIDNUMBER` | Same |
 | `*SLIDERSR`, `*SLIDERMR` | Same |
 | `*RANKING`, `*RANKINGMR` | Same |

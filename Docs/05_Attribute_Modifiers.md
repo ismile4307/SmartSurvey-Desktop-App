@@ -372,15 +372,17 @@ Enter your PIN code.
 #### `*DELAY n`
 **ShowInReport = `n`**
 
-Auto-advances the screen after `n` milliseconds without requiring the respondent
-to tap "Next". Primarily used for `*INFO`, `*IMAGE`, and `*MEDIA` questions.
+Keeps "Next" locked for `n` seconds after the question opens. It does not move to the
+next question by itself. Works on `*TIMER` and `*FORM` (with a visible countdown; `*FORM`
+needs the app after 1.1.0.0) and, without a countdown, on `*IMAGE`, `*MR`, `*RANK`, `*GRIDSR` and `*GRIDMR`. No effect on `*INFO`.
 
 ```
-*QUESTION Intro *INFO *DELAY 5000
-Welcome to the survey. Please wait while we load the content.
+*QUESTION Card *TIMER *DELAY 45 *PICT "card.png"
+Please look at the card until the timer ends.
 ```
 
-**Rules:** `n` must be a positive integer (milliseconds).
+**Rules:** `n` must be a whole number (seconds); greater than 0 for `*TIMER` and `*FORM`.
+Not allowed together with `*NONEXTBTN` on these two types, or on a `*FORM` field.
 
 ---
 
@@ -406,11 +408,11 @@ Please confirm your final answer.
 #### `*NONEXTBTN`
 **DisplayNextButton = `"1"`**
 
-Hides the "Next" navigation button. Combine with `*DELAY` to auto-advance,
-or use when the question has its own built-in advance mechanism.
+Hides the "Next" navigation button. Use when the question has its own built-in
+advance mechanism. Not allowed with `*TIMER`.
 
 ```
-*QUESTION Q24 *INFO *NONEXTBTN *DELAY 3000
+*QUESTION Q24 *INFO *NONEXTBTN
 Please watch the video before continuing.
 ```
 

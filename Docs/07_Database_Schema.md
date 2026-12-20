@@ -63,7 +63,7 @@ One row per question in the English body. All columns are TEXT.
 | `HasAutoResponse` | `*INCLUDE`/`*EXCLUDE` | `'1'` if question has auto-response logic, else `''` |
 | `HasRandomAttrib` | `*ROT`, `*RANDOM`, `*FROT` | `'1'` if attribute rotation is active, else `''` |
 | `NumberOfColumn` | `*COLUMN N` | Number of display columns; `''` if not set |
-| `ShowInReport` | Compiler | Reserved; `''` by default |
+| `ShowInReport` | `*DELAY n` | Seconds before Next unlocks; `''` by default |
 | `HasRandomQntr` | `*ROT` on question level | `'1'` if question itself participates in rotation |
 | `HasMessageLogic` | `*IF [...] *MSG` | `'1'` if question has a message logic rule |
 | `WrittenOEInPaper` | Compiler | Reserved; `''` by default |
@@ -111,6 +111,7 @@ One row per question in the English body. All columns are TEXT.
 | `16` | `*CAPTUREIMAGE` | Photo capture |
 | `17` | `*NUMLISTTOTAL` | Numeric list with running total |
 | `21` | `*IMGLIST` | Image list (display only) |
+| `34` | `*TIMER` | Timer: countdown of `ShowInReport` seconds locks Next (display only) |
 | `22` | `*AUTOCOMPLETE` / `*AUTOCOMPLETELIST` | Autocomplete dropdown |
 | `23` | `*AUTOCOMPLETEANS` | Autocomplete answer display |
 | `24` | `*DROPDOWN` / `*DROPDOWNLIST` | Dropdown select |
@@ -119,7 +120,7 @@ One row per question in the English body. All columns are TEXT.
 | `32` | `*PSCALE` | Point-scale grid |
 | `40` | `*MAXDIFF` | MaxDiff exercise |
 | `41` | `*GPS` | GPS coordinate capture |
-| `48` | `*FORM` | Multi-field form |
+| `48` | `*FORM` | Multi-field form; `ShowInReport` = countdown seconds that lock Next, blank = none |
 | `49` | `*INFO` | Information/instruction screen |
 | `50` | `*END` | Survey end screen |
 | `51` | `*TERMINATE` | Screen-out / termination |

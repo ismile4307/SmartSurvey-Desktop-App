@@ -168,7 +168,7 @@ Please look at the image shown above.
 - `*PICT "filename"` specifies the image file path
 - `*VIDEO "filename"` specifies a video file path
 - `*IMGADJBY n` adjusts the image by n pixels
-- `*DELAY n` auto-advances after n milliseconds
+- `*DELAY n` keeps Next locked for n seconds (needs an image)
 - `*DIRIMAGE` sets the direct image display flag
 - Keyword detection excludes `*CAPTUREIMAGE` (separate type)
 
@@ -244,7 +244,7 @@ Please listen to the audio clip, then answer.
 **Common Modifiers:** `*PICT "path"`, `*VIDEO "path"`, `*DELAY`, `*NONEXTBTN`
 
 **Notes:**
-- `*DELAY n` can be used to hold the screen for n milliseconds
+- `*DELAY n` has no effect on this type
 - Typically followed by rating or recall questions
 
 ---
@@ -604,6 +604,30 @@ Please rate the brand on the following dimensions.
 
 ---
 
+### Type 34 — Timer (`*TIMER`)
+
+**QType ID:** `34`
+**Keyword:** `*TIMER`
+
+Shows the question text (and image) with a large mm:ss countdown. Next is locked until the countdown ends; Back always works.
+
+**Syntax:**
+```
+*QUESTION Q5 *TIMER *DELAY 45 *PICT "card.png"
+Please look at the card until the timer ends.
+```
+
+**Common Modifiers:** `*DELAY n`, `*PICT "file"`, `*IF`
+
+**Notes:**
+- `*DELAY n` is the countdown in **seconds** (`ShowInReport = n`), greater than 0. Without it the build gives a warning and the app uses 30 seconds
+- No attributes; `*VIDEO` and `*NONEXTBTN` are build errors
+- Saves the answer `Null`. Coming back to a completed timer shows no countdown; leaving before the end restarts it
+- Needs Android app 1.1.0.0 or later; the web survey has no Timer screen
+- For a hidden wait on an image, use `*IMAGE ... *DELAY n` instead
+
+---
+
 ### Type 40 — MaxDiff (`*MAXDIFF`)
 
 **QType ID:** `40`
@@ -670,9 +694,11 @@ Please fill in respondent details.
 3:City *DROPDOWN *USEGRIDLIST "CityList"
 ```
 
-**Common Modifiers:** `*SHOWASFORM`, `*MANDATORY`
+**Common Modifiers:** `*SHOWASFORM`, `*MANDATORY`, `*DELAY`
 
 **Notes:**
+- `*DELAY n` shows a countdown of n seconds under the question text and keeps Next locked until it ends; the fields can be filled in meanwhile (app after 1.1.0.0). `*TIMER` is not needed
+- With `*DELAY`: `n` must be greater than 0, and `*NONEXTBTN` is a build error. `*DELAY` goes on the `*QUESTION` line, not on a field
 - Each attribute inside a `*FORM` must specify its own sub-type (`*SR`, `*MR`, `*DROPDOWN`, `*AUTOCOMPLETE`)
 - `*SHOWASFORM` on another question type (e.g., `*SR *SHOWASFORM`) sets `NumberOfColumn = "3"` to render that question in form style
 - Keyword detection explicitly excludes `*SHOWASFORM` from triggering the FORM type
@@ -688,16 +714,16 @@ Displays a screen of text/images to the respondent without collecting any respon
 
 **Syntax:**
 ```
-*QUESTION IntroScreen *INFO *DELAY 3000
+*QUESTION IntroScreen *INFO
 Welcome to the survey. This should take about 10 minutes.
 ```
 
-**Common Modifiers:** `*DELAY`, `*PICT "path"`, `*VIDEO "path"`, `*NOBACKBTN`, `*NONEXTBTN`
+**Common Modifiers:** `*PICT "path"`, `*VIDEO "path"`, `*NOBACKBTN`, `*NONEXTBTN`
 
 **Notes:**
 - No attributes or option list
-- `*DELAY n` auto-advances after n milliseconds (useful for splash screens)
-- `*NONEXTBTN` hides the Next button (combine with `*DELAY` for auto-advance)
+- `*DELAY n` has no effect on `*INFO`; for a timed text screen use `*TIMER *DELAY n`
+- `*NONEXTBTN` hides the Next button
 
 ---
 
@@ -810,6 +836,7 @@ Every script **must** include these four QIds or the compiler will report errors
 | 26 | `*DRAGDROP` | Order | Yes (rows) | Yes |
 | 27 | `*GRIDNUM` | Grid | Yes (rows) | Yes |
 | 32 | `*PSCALE` | Grid | Yes (rows) | Yes |
+| 34 | `*TIMER` | Display | No | No |
 | 40 | `*MAXDIFF` | Scale | Yes | No |
 | 41 | `*GPS` | Capture | Optional | No |
 | 48 | `*FORM` | Layout | Yes | Optional |

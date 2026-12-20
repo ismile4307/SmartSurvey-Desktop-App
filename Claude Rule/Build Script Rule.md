@@ -208,6 +208,7 @@ Terminate Question not exist
 | `*NUMLIST` | 13 | Numeric list |
 | `*DATE` | 14 | Date |
 | `*TIME` | 15 | Time |
+| `*TIMER` | 34 | Timer, display only: countdown of `*DELAY n` seconds locks Next (see §8) |
 | `*CAPTUREIMAGE` | 16 | Camera capture (image) |
 | `*CAPTUREVIDEO` | 11 | Camera capture (video) |
 | `*NUMLISTTOTAL` | 17 | Numeric list with total |
@@ -252,7 +253,7 @@ Terminate Question not exist
 | `*BLOCK n` | ResumeQntrJump = n (numeric) |
 | `*DUMMY1` | HasAutoResponse = "1" |
 | `*DUMMY2` | HasAutoResponse = "2" |
-| `*DELAY n` | ShowInReport = n (numeric) |
+| `*DELAY n` | ShowInReport = n (numeric) — seconds before Next unlocks |
 | `*NOBACKBTN` | DisplayBackButton = "1" |
 | `*NONEXTBTN` | DisplayNextButton = "1" |
 | `*EXTCAMERA` | ForceToTakeOE = "1" |
@@ -294,6 +295,22 @@ Q11. Record a short video of the shelf
   - Error: `"*MAXTIME cannot be combined with *COLUMN (or another layout keyword), both use NumberOfColumn"`
 - Without `*MAXTIME`, NumberOfColumn stays empty for a capture video question, as before.
 - Like `*MAX`, it is not allowed on `@LANGUAGE` question lines.
+
+### *TIMER (countdown before Next)
+
+```
+*QUESTION Q5 *TIMER *DELAY 45 *PICT "card.png"
+Q5. Please look at the card until the timer ends.
+```
+
+- `*DELAY n` is the countdown in **seconds**, written to `T_Question.ShowInReport`.
+  - Missing: `"Warning : Question QId : *TIMER has no *DELAY n (seconds), the app uses 30 seconds"` (does not stop the build)
+  - 0 or too large: `"*DELAY for *TIMER must be a positive number of seconds n"`
+- No attributes. Error: `"*TIMER question should not have attributes"`
+- `*VIDEO` and `*NONEXTBTN` cannot be used with it (errors); `*PICT` can.
+- A question type only. On a `*FORM` attribute: `"*TIMER is a question type, it cannot be used on an attribute"`
+- In the parser `*TIMER` must be tested before `*TIME`, which also matches it.
+- The app saves `Null`. Needs Android app 1.1.0.0 or later.
 
 ---
 
@@ -493,6 +510,10 @@ Question text may reference another question's answer using curly braces.
 - Attributes using `*SR`, `*MR`, `*DROPDOWN`, or `*AUTOCOMPLETE` **must also** have `*USEGRIDLIST`
   - Error: `"USEGRIDLIST must be exist for Form attribute"`
 - A `*FORM` question with zero attributes → Error: `"QId - Form Question has no attribute"`
+- `*FORM *DELAY n` shows a countdown of n **seconds** (`T_Question.ShowInReport`) above the fields and locks Next until it ends. Optional: without it there is no countdown and no warning. Needs the Android app after 1.1.0.0.
+  - 0 or too large: `"*DELAY for *FORM must be a positive number of seconds n"`
+  - With `*NONEXTBTN`: `"*NONEXTBTN cannot be used with *FORM *DELAY, Next is needed after the countdown"`
+  - On a field: `"*DELAY cannot be used on a Form attribute, put it on the *QUESTION line"`
 
 ---
 
@@ -568,7 +589,7 @@ For **grid lists**:
 ## 20. All Valid Script Keywords
 
 **Question type tokens:**
-`QUESTION, SR, MR, ALPHA, NUMBER, RANK, IMAGE, GRIDSR, GRIDMR, GRIDNUM, GRIDALPHA, GRIDHYBRID, MEDIA, ALPHALIST, NUMLIST, DATE, TIME, CAPTUREIMAGE, NUMLISTTOTAL, AUTOCOMPLETE, AUTOCOMPLETELIST, AUTOCOMPLETEANS, DROPDOWN, DROPDOWNLIST, DRAGDROP, FORM, INFO, MAXDIFF, GPS, RECORDING, SCALE7, SCALE10, FIFS, END, TERMINATE`
+`QUESTION, SR, MR, ALPHA, NUMBER, RANK, IMAGE, GRIDSR, GRIDMR, GRIDNUM, GRIDALPHA, GRIDHYBRID, MEDIA, ALPHALIST, NUMLIST, DATE, TIME, TIMER, CAPTUREIMAGE, NUMLISTTOTAL, AUTOCOMPLETE, AUTOCOMPLETELIST, AUTOCOMPLETEANS, DROPDOWN, DROPDOWNLIST, DRAGDROP, FORM, INFO, MAXDIFF, GPS, RECORDING, SCALE7, SCALE10, FIFS, END, TERMINATE`
 
 **Property / constraint tokens:**
 `IF, RANDOM, ROT, QROT, FROT, GROUPROT, BLOCK, GRANDOM, GROT, OTPGROUPROT, OTPROTGROUP, OTPROTGROUPROT, MIN, MAX, MANDATORY, COLUMN, INCLUDE, INCLUDEBYORDER, EXCLUDE, FILTER, GOTO, DELAY, EXCEPT, FONTSIZE, IMGADJBY, LAT, LON, COMPVAL`

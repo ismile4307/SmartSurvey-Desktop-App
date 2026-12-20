@@ -144,7 +144,8 @@ namespace DBI_Scripting.Forms.Scripting
                             rowno++;
                             rowno++;
                         }
-                        else if (dr["QType"].ToString() == "49" ||
+                        else if (dr["QType"].ToString() == "34" ||
+                            dr["QType"].ToString() == "49" ||
                             dr["QType"].ToString() == "50" ||
                             dr["QType"].ToString() == "51")
                         {

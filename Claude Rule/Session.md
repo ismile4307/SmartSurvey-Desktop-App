@@ -309,3 +309,63 @@ Apply the multi-file CTable Link to Table Link and RMS Connect.
 
 **Not Done:**
 - None of the three ported windows has been tried by hand in the apps
+
+---
+
+## Session: 2026-12-19
+
+### Feature: *TIMER question type (QType 34)
+
+**Request:**
+The Android app has a new Timer question (QType 34, `9980203`, app 1.1.0.0). Build it from the script with `*TIMER`; the duration comes from the existing `*DELAY n` (agreed with the user, same field and unit as `*IMAGE ... *DELAY n`).
+
+**Change:**
+- `*TIMER` = QType 34 in both question parsers (normal and `*REPEAT`), tested before `*TIME`, which also matches it. `*DELAY n` = seconds in `T_Question.ShowInReport`
+- `checkTimer()`: warning when `*DELAY` is missing (the app uses 30 seconds); errors for 0 or a too large number, attributes, `*VIDEO`, `*NONEXTBTN`. `*TIMER` on an attribute line of a form is an error (it would have been read as `*TIME`)
+- `QType.ini` (both copies): row `34 Timer`, ShowInReport 2, ResponseType 0, like `*INFO`
+- `FrmTransPlaceholder`: 34 exported like 49. `FrmDummyData`: 34 skipped like 49
+- Docs corrected: `*DELAY` is in seconds and locks Next, it does not auto-advance, and it has no effect on `*INFO`
+
+**Tested** (real Build Script form driven by a small x86 harness in a scratch folder):
+- `Test Scripts/Timer/Timer_OK.q`: build successful with one warning; QType, ShowInReport, FilePath, language text and the `T_QType` row are right, also in `*REPEAT`; `*TIME` is still 15 and `*IMAGE *DELAY` is unchanged
+- `Test Scripts/Timer/Timer_Errors.q`: all 9 cases reported, no database
+- `Eagle_(May_26)_v5.q` (357 questions): old and new exe give the same database
+
+**Files Changed:**
+- `DBI Scripting/Forms/Scripting/FrmBuildScript.xaml.cs`, `FrmTransPlaceholder.xaml.cs`, `FrmDummyData.xaml.cs`
+- `DBI Scripting/bin/Debug/QType.ini`, `Publish/QType.ini`
+- `Docs/01`, `04`, `05`, `06`, `07`, `Claude Rule/Build Script Rule.md`, `Test Scripts/Timer/`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Not Done:**
+- A built script has not been run on a device. The translation export and dummy data changes compile but were not run
+- The live server needs its `qtypes` row 34 (migration `2026_12_18_000001`, see the Android log); the web survey has no Timer screen
+- RMS Connect has `*TIMER` since 2026-12-19, but its Android app does not support QType 34 yet
+
+---
+
+## Session: 2026-12-20
+
+### Feature: checks for *FORM *DELAY (QType 48)
+
+**Request:**
+The Android app shows a countdown on a form (`0762a72`, after app 1.1.0.0). Build it from the script with `*DELAY`.
+
+**Change:**
+- `*FORM *DELAY n` already wrote the seconds to `T_Question.ShowInReport`, which the app reads, so only checks were added
+- `checkFormDelay()` in both question parsers: errors for 0, a too large number, and `*NONEXTBTN` with `*DELAY`. `*DELAY` stays optional, with no warning
+- `*DELAY` on a form field is an error (a bare `*DELAY` was ignored before)
+
+**Tested** (old and new exe, same harness as 2026-12-19):
+- `Test Scripts/FormDelay/FormDelay_OK.q`: builds without a warning, ShowInReport is right, also in `*REPEAT`
+- `Test Scripts/FormDelay/FormDelay_Errors.q`: all 8 questions reported, no database
+- `Timer_OK.q` and `Eagle_(May_26)_v5.q` (357 questions): same database from both exes. `Timer_Errors.q`: same errors
+
+**Files Changed:**
+- `DBI Scripting/Forms/Scripting/FrmBuildScript.xaml.cs`, `Docs/01`, `05`, `07`, `Claude Rule/Build Script Rule.md`, `Test Scripts/FormDelay/`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.7)
+
+**Not Done:**
+- Not run on a device
+- The Setup Factory installer must be rebuilt to include this exe
+- RMS Connect does not have these checks

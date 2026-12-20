@@ -2590,6 +2590,11 @@ namespace DBI_Scripting.Forms.Scripting
                 { myQuestion.QType = "13"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*DATE"))
                 { myQuestion.QType = "14"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
+                else if (myText.ToUpper().Trim().Contains("*TIMER"))
+                {
+                    // Countdown that locks Next; seconds from *DELAY n. Must come before *TIME, which also matches "*TIMER".
+                    myQuestion.QType = "34"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim());
+                }
                 else if (myText.ToUpper().Trim().Contains("*TIME"))
                 { myQuestion.QType = "15"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*CAPTUREIMAGE"))
@@ -3645,6 +3650,8 @@ namespace DBI_Scripting.Forms.Scripting
                                                             attributeMain.LinkId1 = "4";
                                                         else if (myKey[n].ToUpper().Trim().Contains("DATE"))
                                                             attributeMain.LinkId1 = "14";
+                                                        else if (myKey[n].ToUpper().Trim().Contains("TIMER"))
+                                                            txtWriter.WriteLine("Line : " + dicLine[i + 1] + " *TIMER is a question type, it cannot be used on an attribute");
                                                         else if (myKey[n].ToUpper().Trim().Contains("TIME"))
                                                             attributeMain.LinkId1 = "15";
                                                         else if (myKey[n].ToUpper().Trim().Contains("AUTOCOMPLETE"))
@@ -3738,6 +3745,7 @@ namespace DBI_Scripting.Forms.Scripting
                             if (mylabel.Contains("*MR") & !mylabel.Contains("*USEGRIDLIST")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " USEGRIDLIST must be exist for Form attribute");
                             if (mylabel.Contains("*DROPDOWN") & !mylabel.Contains("*USEGRIDLIST")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " USEGRIDLIST must be exist for Form attribute");
                             if (mylabel.Contains("*AUTOCOMPLETE") & !mylabel.Contains("*USEGRIDLIST")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " USEGRIDLIST must be exist for Form attribute");
+                            if (mylabel.ToUpper().Contains("*DELAY")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " *DELAY cannot be used on a Form attribute, put it on the *QUESTION line");
                             //if (mylabel.Contains("*NUMBER") & !mylabel.Contains("*MIN")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " MIN must be exist for Form attribute");
                             //if (mylabel.Contains("*NUMBER") & !mylabel.Contains("*MAX")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " MAX must be exist for Form attribute");
                         }
@@ -4204,6 +4212,8 @@ namespace DBI_Scripting.Forms.Scripting
                                         attributeMain.LinkId1 = "4";
                                     else if (myKey[n].ToUpper().Trim().Contains("DATE"))
                                         attributeMain.LinkId1 = "14";
+                                    else if (myKey[n].ToUpper().Trim().Contains("TIMER"))
+                                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " *TIMER is a question type, it cannot be used on an attribute");
                                     else if (myKey[n].ToUpper().Trim().Contains("TIME"))
                                         attributeMain.LinkId1 = "15";
                                     else if (myKey[n].ToUpper().Trim().Contains("AUTOCOMPLETE"))
@@ -4266,6 +4276,8 @@ namespace DBI_Scripting.Forms.Scripting
 
             checkOptionalMedia(myQuestion, hasOptional, txtWriter);
             checkMaxVideoTime(myQuestion, maxVideoMinutes, txtWriter);
+            checkTimer(myQuestion, word, listOfAttributeMain, txtWriter);
+            checkFormDelay(myQuestion, word, txtWriter);
             checkGridColumnTypes(myQuestion, listOfAttributeMain, txtWriter);
 
             if (myQuestion.QId != null)
@@ -4319,6 +4331,63 @@ namespace DBI_Scripting.Forms.Scripting
                 txtWriter.WriteLine("Question : " + myQuestion.QId + "  *MAXTIME cannot be combined with *COLUMN (or another layout keyword), both use NumberOfColumn");
             else
                 myQuestion.NumberOfColumn = maxVideoMinutes;
+        }
+
+        /// <summary>
+        /// *TIMER (QType 34) shows the question with a countdown and locks Next until it ends. The app
+        /// reads the seconds from T_Question.ShowInReport (*DELAY n); blank means 30 seconds.
+        /// </summary>
+        private void checkTimer(Question myQuestion, string[] questionTokens, List<AttributeMain> listOfAttributeMain, TextWriter txtWriter)
+        {
+            if (myQuestion.QType != "34") return;
+
+            bool hasDelay = false;
+            foreach (string token in questionTokens)
+            {
+                string key = token.ToUpper().Trim().Split(' ')[0];
+                if (key == "DELAY") hasDelay = true;
+                else if (key == "VIDEO")
+                    txtWriter.WriteLine("Question : " + myQuestion.QId + "  *VIDEO cannot be used with *TIMER, only *PICT");
+                else if (key == "NONEXTBTN")
+                    txtWriter.WriteLine("Question : " + myQuestion.QId + "  *NONEXTBTN cannot be used with *TIMER, Next is needed after the countdown");
+            }
+
+            int seconds;
+            if (!hasDelay)
+                _buildWarnings.Add("Warning : Question " + myQuestion.QId + " : *TIMER has no *DELAY n (seconds), the app uses 30 seconds");
+            else if (!string.IsNullOrEmpty(myQuestion.ShowInReport)
+                && (!int.TryParse(myQuestion.ShowInReport, out seconds) || seconds <= 0))
+                txtWriter.WriteLine("Question : " + myQuestion.QId + "  *DELAY for *TIMER must be a positive number of seconds " + myQuestion.ShowInReport);
+
+            if (listOfAttributeMain.Count > 0)
+                txtWriter.WriteLine("Question : " + myQuestion.QId + "  *TIMER question should not have attributes");
+        }
+
+        /// <summary>
+        /// *FORM *DELAY n (QType 48) shows a countdown of n seconds above the fields and locks Next until
+        /// it ends. The app reads T_Question.ShowInReport and shows no countdown for 0 or a number too
+        /// large for an int, so both are refused. Without *DELAY the form has no countdown.
+        /// </summary>
+        private void checkFormDelay(Question myQuestion, string[] questionTokens, TextWriter txtWriter)
+        {
+            if (myQuestion.QType != "48") return;
+
+            bool hasDelay = false, hasNoNextBtn = false;
+            foreach (string token in questionTokens)
+            {
+                string key = token.ToUpper().Trim().Split(' ')[0];
+                if (key == "DELAY") hasDelay = true;
+                else if (key == "NONEXTBTN") hasNoNextBtn = true;
+            }
+            if (!hasDelay) return;
+
+            int seconds;
+            if (!string.IsNullOrEmpty(myQuestion.ShowInReport)
+                && (!int.TryParse(myQuestion.ShowInReport, out seconds) || seconds <= 0))
+                txtWriter.WriteLine("Question : " + myQuestion.QId + "  *DELAY for *FORM must be a positive number of seconds " + myQuestion.ShowInReport);
+
+            if (hasNoNextBtn)
+                txtWriter.WriteLine("Question : " + myQuestion.QId + "  *NONEXTBTN cannot be used with *FORM *DELAY, Next is needed after the countdown");
         }
 
         private void checkGridColumnTypes(Question myQuestion, List<AttributeMain> listOfAttributeMain, TextWriter txtWriter)
@@ -5010,6 +5079,11 @@ namespace DBI_Scripting.Forms.Scripting
                 { myQuestion.QType = "13"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*DATE"))
                 { myQuestion.QType = "14"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
+                else if (myText.ToUpper().Trim().Contains("*TIMER"))
+                {
+                    // Countdown that locks Next; seconds from *DELAY n. Must come before *TIME, which also matches "*TIMER".
+                    myQuestion.QType = "34"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim());
+                }
                 else if (myText.ToUpper().Trim().Contains("*TIME"))
                 { myQuestion.QType = "15"; QTypeCounter++; listOfQuestionProperties.Add(word[n].ToUpper().Trim()); }
                 else if (myText.ToUpper().Trim().Contains("*CAPTUREIMAGE"))
@@ -5974,6 +6048,8 @@ namespace DBI_Scripting.Forms.Scripting
                                                         attributeMain.LinkId1 = "4";
                                                     else if (myKey[n].ToUpper().Trim().Contains("DATE"))
                                                         attributeMain.LinkId1 = "14";
+                                                    else if (myKey[n].ToUpper().Trim().Contains("TIMER"))
+                                                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " *TIMER is a question type, it cannot be used on an attribute");
                                                     else if (myKey[n].ToUpper().Trim().Contains("TIME"))
                                                         attributeMain.LinkId1 = "15";
                                                     else if (myKey[n].ToUpper().Trim().Contains("AUTOCOMPLETE"))
@@ -6060,6 +6136,7 @@ namespace DBI_Scripting.Forms.Scripting
                             if (mylabel.Contains("*MR") & !mylabel.Contains("*USEGRIDLIST")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " USEGRIDLIST must be exist for Form attribute");
                             if (mylabel.Contains("*DROPDOWN") & !mylabel.Contains("*USEGRIDLIST")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " USEGRIDLIST must be exist for Form attribute");
                             if (mylabel.Contains("*AUTOCOMPLETE") & !mylabel.Contains("*USEGRIDLIST")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " USEGRIDLIST must be exist for Form attribute");
+                            if (mylabel.ToUpper().Contains("*DELAY")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " *DELAY cannot be used on a Form attribute, put it on the *QUESTION line");
                             //if (mylabel.Contains("*NUMBER") & !mylabel.Contains("*MIN")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " MIN must be exist for Form attribute");
                             //if (mylabel.Contains("*NUMBER") & !mylabel.Contains("*MAX")) txtWriter.WriteLine("Line : " + dicLine[i + 1] + " MAX must be exist for Form attribute");
                         }
@@ -6526,6 +6603,8 @@ namespace DBI_Scripting.Forms.Scripting
                                         attributeMain.LinkId1 = "4";
                                     else if (myKey[n].ToUpper().Trim().Contains("DATE"))
                                         attributeMain.LinkId1 = "14";
+                                    else if (myKey[n].ToUpper().Trim().Contains("TIMER"))
+                                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " *TIMER is a question type, it cannot be used on an attribute");
                                     else if (myKey[n].ToUpper().Trim().Contains("TIME"))
                                         attributeMain.LinkId1 = "15";
                                     else if (myKey[n].ToUpper().Trim().Contains("AUTOCOMPLETE"))
@@ -6588,6 +6667,8 @@ namespace DBI_Scripting.Forms.Scripting
 
             checkOptionalMedia(myQuestion, hasOptional, txtWriter);
             checkMaxVideoTime(myQuestion, maxVideoMinutes, txtWriter);
+            checkTimer(myQuestion, word, listOfAttributeMain, txtWriter);
+            checkFormDelay(myQuestion, word, txtWriter);
             checkGridColumnTypes(myQuestion, listOfAttributeMain, txtWriter);
 
             if (myQuestion.QId != null)
@@ -9706,6 +9787,7 @@ namespace DBI_Scripting.Forms.Scripting
             listOfKeyWords.Add("NUMLIST");
             listOfKeyWords.Add("DATE");
             listOfKeyWords.Add("TIME");
+            listOfKeyWords.Add("TIMER");
             listOfKeyWords.Add("CAPTUREIMAGE");
             listOfKeyWords.Add("CAPTUREVIDEO");
             listOfKeyWords.Add("NUMLISTTOTAL");
