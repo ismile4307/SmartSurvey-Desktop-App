@@ -420,6 +420,13 @@ Returns the current time.
 *IF [TIMEOf[NOW]<0800] *MSG "Survey only available after 8 AM"
 ```
 
+#### `HOUROf[NOW]`
+Returns the current hour. Usable in `*IF` (either side of the operator), `*INCLUDE` and `*EXCLUDE`.
+```
+*IF [HOUROf[NOW]<8] *MSG "Survey only available after 8 AM"
+*INCLUDE Q19 HOUROf[NOW]
+```
+
 #### `TIMEDIFFOf[QId1,QId2]`
 Calculates the time difference between two time questions.
 ```

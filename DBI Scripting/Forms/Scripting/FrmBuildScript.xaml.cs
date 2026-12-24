@@ -2013,6 +2013,11 @@ namespace DBI_Scripting.Forms.Scripting
                                 {
                                     myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
                                 }
+                                //*INCLUDE Q3Dummy HourOf[Now]
+                                else if (Regex.Match(abc[2].Trim().ToUpper(), @"^HOUROF\[NOW\]$").Success)
+                                {
+                                    myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
+                                }
                                 else if (Regex.Match(abc[2].Trim().ToUpper(), @"TIMEDIFFOF\[[a-zA-Z]+[a-zA-Z0-9]+(,)+[a-zA-Z]+[a-zA-Z0-9]\]").Success)
                                 {
                                     myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
@@ -2329,6 +2334,11 @@ namespace DBI_Scripting.Forms.Scripting
                         myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
                     }
                     else if (Regex.Match(abc[2].Trim().ToUpper(), @"TIMEOF\[NOW]").Success)
+                    {
+                        myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
+                    }
+                    //*INCLUDE Q3Dummy HourOf[Now]
+                    else if (Regex.Match(abc[2].Trim().ToUpper(), @"^HOUROF\[NOW\]$").Success)
                     {
                         myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
                     }

@@ -24,7 +24,9 @@ namespace DBI_Scripting.Classes
         public bool checkIfCondition(string expression, List<string> _listOfQuestionIdForDupliCheck)
         {
             _postfixExpression = "";
-            listOfQuestionIdForDupliCheck = _listOfQuestionIdForDupliCheck;
+            // Work on a copy: "Interview" and "User" are keywords of TypeOf[Interview] and the like,
+            // and must not become question ids of the script itself.
+            listOfQuestionIdForDupliCheck = new List<string>(_listOfQuestionIdForDupliCheck);
             listOfQuestionIdForDupliCheck.Add("Interview");
             listOfQuestionIdForDupliCheck.Add("User");
 
@@ -190,6 +192,11 @@ namespace DBI_Scripting.Classes
                 {
                     if (!IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
                 }
+                else if (keywordFunctions.ContainsKey(word[0].ToUpper()))
+                {
+                    // HourOf[Now], TimeOf[Now], DateOf[Today], DayOf[Today]: the argument is a keyword, not a QId
+                    if (!IsValidKeywordArg(word[0], word[1])) return false;
+                }
                 else if (word[0].ToUpper() == "SVRDATAOF")
                 {
                     // Syntax: SVRDATAOF[project_code,qid,fltQid,fltValue]  (strictly 4 params)
@@ -275,6 +282,7 @@ namespace DBI_Scripting.Classes
                     if (!listOfFunctionName.Contains(word[0].ToUpper())) return false;
 
                     if (word[0].ToUpper() == "DATEDIFFOF" && !IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
+                    if (keywordFunctions.ContainsKey(word[0].ToUpper()) && !IsValidKeywordArg(word[0], word[1])) return false;
                 }
             }
             else
@@ -356,9 +364,29 @@ namespace DBI_Scripting.Classes
             return true;
         }
 
+        /// <summary>
+        /// Functions whose only argument is a fixed keyword instead of a question id.
+        /// </summary>
+        private static readonly Dictionary<string, string> keywordFunctions = new Dictionary<string, string>
+        {
+            { "HOUROF", "NOW" },
+            { "TIMEOF", "NOW" },
+            { "DATEOF", "TODAY" },
+            { "DAYOF", "TODAY" }
+        };
+
+        private static bool IsValidKeywordArg(string functionName, string arg)
+        {
+            string keyword;
+            if (arg == null || !keywordFunctions.TryGetValue(functionName.ToUpper(), out keyword)) return false;
+            return arg.Trim().ToUpper() == keyword;
+        }
+
         private void makeFuncitonNameList()
         {
             listOfFunctionName = new List<string>();
+
+            listOfFunctionName.AddRange(keywordFunctions.Keys);
 
             listOfFunctionName.Add("VALUEOF");
             listOfFunctionName.Add("SUMOF");
