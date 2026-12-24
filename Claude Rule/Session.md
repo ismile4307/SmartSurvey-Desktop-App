@@ -407,4 +407,4 @@ The Android app has `HourOf[NOW]` (`33ba55c`, APK after 1.1.0.2). Accept it in B
 - A script that used `Interview` or `User` as a question id outside a condition is now an invalid QId
 - Other gaps of the IF check were left as they are: the list has `SUBSTRUCTOF` / `DEVIDEOF` while the app and `*INCLUDE` use `SubtractOf` / `DivideOf`; `NumberOf`, `LanguageOf`, `DistanceBtnOf` are not in the list; the `*INCLUDE` patterns are not anchored; the `*IF ... *INCLUDE` chain has no `SvrDataOf` / `LclDataOf`
 - The Setup Factory installer must be rebuilt to include this exe
-- RMS Connect does not have `HourOf[Now]`
+- RMS Connect: ported the same day (checker, both `*INCLUDE` chains, docs), with rebuilt exe and Publish exe: `091939a` in that repository, pushed. Its Android app (1.0.6) has no `HourOf[Now]`
