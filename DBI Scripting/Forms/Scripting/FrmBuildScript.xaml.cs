@@ -10864,6 +10864,21 @@ namespace DBI_Scripting.Forms.Scripting
                     break;
                 }
             }
+            // PanelInfoOf[...] reads T_PanelData on the device, so the build needs the panel sheet.
+            // RespPanelInfoOf[...] is a different function and is not checked here.
+            if (txtPanelExcel.Text == "" || _selectedPanelSheet == "")
+            {
+                for (int x = 0; x < lines.Count; x++)
+                {
+                    if (lines[x].TrimStart().StartsWith("#")) continue;
+                    if (Regex.IsMatch(lines[x], @"(?<![A-Za-z])PANELINFOOF\s*\[", RegexOptions.IgnoreCase))
+                    {
+                        txtWriter.WriteLine("Line : " + dicLine[x + 1] + " PanelInfoOf is used but no panel data Excel sheet is selected. Open Panel Data (Optional), select the Excel file and its worksheet, then build again");
+                        break;
+                    }
+                }
+            }
+
             if (useLine < 0) return;
 
             if (txtPanelExcel.Text == "" || _selectedPanelSheet == "")

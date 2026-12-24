@@ -427,6 +427,16 @@ Days between purchase and use
   - IF error: `"Invlaid Syntax DateDiffOf[...]..."`
   - INCLUDE error: `"Invalid DateDiffOf[...], use DateDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before"`
 
+### PanelInfoOf[QId,n] needs the panel sheet
+
+`*INCLUDE Var PanelInfoOf[QId,n]` reads column `pdata n` of `T_PanelData` on the device, and that table is filled from the Excel sheet selected under "Panel Data (Optional)" in the Build Script window.
+
+- If any line (outside `#` comments) uses `PanelInfoOf[` and no Excel file **and** worksheet are selected, the build fails. Checked in `PreparePanelData`, before the English pass, in any letter case, with or without `*IF`.
+- Error, reported once on the first line that uses it: `"PanelInfoOf is used but no panel data Excel sheet is selected. Open Panel Data (Optional), select the Excel file and its worksheet, then build again"`
+- It is a normal build error: the rest of the script is still checked and the build ends as BUILD FAILED.
+- `RespPanelInfoOf[NAME|MOBILE|ADDRESS]` does not trigger it.
+- The panel list (`*USELIST "Panel.Field"`) has its own error: `"Panel list used but no panel data file selected"`.
+
 ### TimeDiffOf[a,b] (time between two times)
 
 `TimeDiffOf[a,b]` = time from `a` to `b` (answers as H:m, HH:mm or HH:mm:ss).

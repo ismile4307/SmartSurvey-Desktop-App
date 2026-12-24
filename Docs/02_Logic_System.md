@@ -499,6 +499,7 @@ Retrieves a field value from the panel/respondent database linked to `QId`.
 ```
 *INCLUDE Q23 PANELINFOOf[Q1PanelId,3]
 ```
+The value is read from `T_PanelData`, so the build needs the panel sheet: select the Excel file and its worksheet under "Panel Data (Optional)" in Build Script. Without it the build fails with "PanelInfoOf is used but no panel data Excel sheet is selected".
 
 #### `POSTCODEVALUEOf[QId,position]`
 Looks up a value from a postcode table using the answer to `QId`.
