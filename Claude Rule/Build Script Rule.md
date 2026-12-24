@@ -427,6 +427,28 @@ Days between purchase and use
   - IF error: `"Invlaid Syntax DateDiffOf[...]..."`
   - INCLUDE error: `"Invalid DateDiffOf[...], use DateDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before"`
 
+### HourOf[Now], DateOf[Today], DayOf[Today], TimeOf[Now] (device clock)
+
+| Function | Value | `*IF` | `*INCLUDE` / `*EXCLUDE` |
+|----------|-------|-------|--------------------------|
+| `HourOf[Now]` | current hour, 0-23 (2 pm = 14) | yes | yes |
+| `DateOf[Today]` | today as dd/MM/yyyy | yes | yes |
+| `DayOf[Today]` | day of the week, 1-7 (Sunday = 1) | yes | yes |
+| `TimeOf[Now]` | current time | no | yes |
+
+```
+*IF [HourOf[Now]<8] *MSG "Survey only available after 8 AM"
+*IF [HourOf[Now]>=9&HourOf[Now]<18] *GOTO Q10
+*INCLUDE HR HourOf[Now]                               hidden variable = the hour
+```
+
+- The argument is a keyword, not a QId: `Now` for `HourOf` and `TimeOf`, `Today` for `DateOf` and `DayOf` (any case). `HourOf[Q1]`, `HourOf[Today]` and `DateOf[Now]` are errors.
+- In an IF condition the function must be on the **left** of the operator; the Android app does not evaluate it on the right (`Q5=HourOf[Now]` is an error). `TimeOf[Now]` in an IF condition is an error, because the app has it for `*INCLUDE` only.
+  - IF error: `"Invlaid Syntax/Incorrect Qid HourOf[...]..."`
+- `*INCLUDE Var HourOf[Now]` must be written exactly so (no spaces) and writes `T_LogicAuto.Then = Include[HourOf[Now]]`.
+- `HourOf[Now]` needs the Android app after 1.1.0.2; an older app treats the comparison as false and includes nothing.
+- `CheckLogicalExp` checks a condition against a copy of the question list, so its keywords `Interview` and `User` (for `TypeOf[Interview]`, `UserIdOf[Interview]`) are not accepted as question ids on other lines.
+
 ---
 
 ## 14. *REPEAT / *ENDREPEAT Block Rules

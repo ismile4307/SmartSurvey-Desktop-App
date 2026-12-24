@@ -403,25 +403,27 @@ Returns the total/count of responses recorded for `QId` (used with grid types).
 ### Date & Time Functions
 
 #### `DATEOf[TODAY]`
-Returns today's date. Used in date comparisons.
+Returns today's date as dd/MM/yyyy. In `*IF` it must be on the left of the operator.
 ```
-*IF [Q14<=DATEOf[TODAY]] *MSG "Date cannot be in the future"
+*IF [DATEOf[TODAY]=24/12/2026] *GOTO Q20
+*INCLUDE Q18 DATEOf[TODAY]
 ```
 
 #### `DAYOf[TODAY]`
-Returns today's day of week (or day number).
+Returns today's day of the week as 1-7 (Sunday = 1). In `*IF` it must be on the left of the operator.
 ```
+*IF [DAYOf[TODAY]=6] *MSG "No interviews on Friday"
 *INCLUDE Q18 DAYOf[TODAY]
 ```
 
 #### `TIMEOf[NOW]`
-Returns the current time.
+Returns the current time. `*INCLUDE` / `*EXCLUDE` only; it is not valid in `*IF` (use `HOUROf[NOW]`).
 ```
-*IF [TIMEOf[NOW]<0800] *MSG "Survey only available after 8 AM"
+*INCLUDE Q18 TIMEOf[NOW]
 ```
 
 #### `HOUROf[NOW]`
-Returns the current hour. Usable in `*IF` (either side of the operator), `*INCLUDE` and `*EXCLUDE`.
+Returns the current hour of the device clock as 0-23 (2 pm = 14). Usable in `*IF` (left of the operator only), `*INCLUDE` and `*EXCLUDE`. Needs the Android app after 1.1.0.2.
 ```
 *IF [HOUROf[NOW]<8] *MSG "Survey only available after 8 AM"
 *INCLUDE Q19 HOUROf[NOW]

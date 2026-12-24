@@ -194,7 +194,7 @@ namespace DBI_Scripting.Classes
                 }
                 else if (keywordFunctions.ContainsKey(word[0].ToUpper()))
                 {
-                    // HourOf[Now], TimeOf[Now], DateOf[Today], DayOf[Today]: the argument is a keyword, not a QId
+                    // HourOf[Now], DateOf[Today], DayOf[Today]: the argument is a keyword, not a QId
                     if (!IsValidKeywordArg(word[0], word[1])) return false;
                 }
                 else if (word[0].ToUpper() == "SVRDATAOF")
@@ -282,7 +282,8 @@ namespace DBI_Scripting.Classes
                     if (!listOfFunctionName.Contains(word[0].ToUpper())) return false;
 
                     if (word[0].ToUpper() == "DATEDIFFOF" && !IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
-                    if (keywordFunctions.ContainsKey(word[0].ToUpper()) && !IsValidKeywordArg(word[0], word[1])) return false;
+                    // The app evaluates HourOf / DateOf / DayOf only on the left of the operator
+                    if (keywordFunctions.ContainsKey(word[0].ToUpper())) return false;
                 }
             }
             else
@@ -365,12 +366,13 @@ namespace DBI_Scripting.Classes
         }
 
         /// <summary>
-        /// Functions whose only argument is a fixed keyword instead of a question id.
+        /// Functions whose only argument is a fixed keyword instead of a question id. In an IF
+        /// condition they are valid on the left of the operator only, which is where the Android
+        /// app evaluates them. TimeOf[Now] is not here: the app has it for *INCLUDE only.
         /// </summary>
         private static readonly Dictionary<string, string> keywordFunctions = new Dictionary<string, string>
         {
             { "HOUROF", "NOW" },
-            { "TIMEOF", "NOW" },
             { "DATEOF", "TODAY" },
             { "DAYOF", "TODAY" }
         };
