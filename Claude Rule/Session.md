@@ -441,5 +441,5 @@ The Android app has `HourOf[NOW]` (`33ba55c`, APK after 1.1.0.2). Accept it in B
 - The user's script was not built through the app here, and nothing was run on a device
 - Stricter than before: a `TimeDiffOf` with an unknown or later-defined question id is now a build error
 - `TimeDiffOf` on the right of the operator in `*IF` is accepted; whether the app evaluates it there was not checked
-- RMS Connect still has the old `TimeDiffOf` checks, including the missing `+`
+- RMS Connect: ported the same day (checker, both `*INCLUDE` chains, docs), with rebuilt exe and Publish exe: `c466feb` in that repository, pushed. Its Android app (1.0.6) has the older `TimeDiffOf`: no `*IF` on saved questions, and the include expects HH:mm:ss
 - The Setup Factory installer must be rebuilt to include this exe
