@@ -8,7 +8,7 @@ A new Claude session has no memory of the earlier chats. Read this section first
 
 **Where things stand:**
 - Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Newest work (2026-12-24): `HourOf[Now]` in Build Script, `031a142` pushed; a follow-up (left side only in `*IF`, rule files, rebuilt exe, zip and Publish exe) was still uncommitted when this was written. See Session 2026-12-24 at the bottom
+- Newest work (2026-12-24): `HourOf[Now]` in Build Script, `031a142`, then `8928da1` (left side only in `*IF`, rule files, rebuilt exe, zip and Publish exe). Both pushed. See Session 2026-12-24 at the bottom
 - Before it: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". `d230955`: the same in Table Link. RMS Connect has both windows: `ec34615` in that repository
 - Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
@@ -400,7 +400,7 @@ The Android app has `HourOf[NOW]` (`33ba55c`, APK after 1.1.0.2). Accept it in B
 - `Docs/02_Logic_System.md`, `Claude Rule/Build Script Rule.md`
 - `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.9)
 
-**Commit:** `031a142` - Build Script: HourOf[Now] and date/time functions in *IF (pushed). It accepted the functions on either side and `TimeOf[Now]` in `*IF`; the left-only rule, the rule files and the exe came after it and are not committed yet
+**Commit:** `031a142` - Build Script: HourOf[Now] and date/time functions in *IF (pushed). It accepted the functions on either side and `TimeOf[Now]` in `*IF`; the left-only rule, the rule files and the rebuilt exe, pdb, zip and Publish exe are in `8928da1` (pushed)
 
 **Not Done:**
 - No script with `HourOf[Now]` has been built through the app, and none run on a device. The `*INCLUDE` / `*EXCLUDE` branches compile but were not run
