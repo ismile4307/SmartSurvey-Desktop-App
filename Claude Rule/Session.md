@@ -468,5 +468,5 @@ If `PanelInfoOf` is used in the script and no Excel sheet is selected for the pa
 
 **Not Done:**
 - Not run in the app: neither the failing case nor a build with the sheet selected
-- RMS Connect does not have this check
+- RMS Connect: ported the same day, with rebuilt exe and Publish exe: `4e3f559` in that repository, pushed
 - The Setup Factory installer must be rebuilt to include this exe
