@@ -188,7 +188,7 @@ namespace DBI_Scripting.Classes
 
                 if (!listOfFunctionName.Contains(word[0].ToUpper())) return false;
 
-                if (word[0].ToUpper() == "DATEDIFFOF")
+                if (word[0].ToUpper() == "DATEDIFFOF" || word[0].ToUpper() == "TIMEDIFFOF")
                 {
                     if (!IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
                 }
@@ -281,7 +281,7 @@ namespace DBI_Scripting.Classes
 
                     if (!listOfFunctionName.Contains(word[0].ToUpper())) return false;
 
-                    if (word[0].ToUpper() == "DATEDIFFOF" && !IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
+                    if ((word[0].ToUpper() == "DATEDIFFOF" || word[0].ToUpper() == "TIMEDIFFOF") && !IsValidDateDiffArgs(word[1], listOfQuestionIdForDupliCheck)) return false;
                     // The app evaluates HourOf / DateOf / DayOf only on the left of the operator
                     if (keywordFunctions.ContainsKey(word[0].ToUpper())) return false;
                 }
@@ -348,7 +348,7 @@ namespace DBI_Scripting.Classes
 
 
         /// <summary>
-        /// Arguments of DateDiffOf[a,b] (IF condition or *INCLUDE): exactly two references, each
+        /// Arguments of DateDiffOf[a,b] and TimeDiffOf[a,b] (IF condition or *INCLUDE): exactly two references, each
         /// Qx, Qx.n or the grid cell Qx.row.column, of questions already defined in the script.
         /// </summary>
         public static bool IsValidDateDiffArgs(string args, List<string> knownQIds)

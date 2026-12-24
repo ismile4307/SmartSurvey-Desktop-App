@@ -427,6 +427,24 @@ Days between purchase and use
   - IF error: `"Invlaid Syntax DateDiffOf[...]..."`
   - INCLUDE error: `"Invalid DateDiffOf[...], use DateDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before"`
 
+### TimeDiffOf[a,b] (time between two times)
+
+`TimeDiffOf[a,b]` = time from `a` to `b` (answers as H:m, HH:mm or HH:mm:ss).
+
+```
+*IF [TimeDiffOf[S12a.1,S12b.1]>=2] *MSG "More than 2 hours in the aisle, please check"
+*INCLUDE S12c TimeDiffOf[S12a.1,S12b.1]               hidden variable = time spent
+*INCLUDE LOIInt TimeDiffOf[STTimeInt,EDTimeInt]
+```
+
+- Same reference rule as `DateDiffOf` (`CheckLogicalExp.IsValidDateDiffArgs`): exactly two references, each `Qx`, `Qx.n` or `Qx.row.column`, of questions defined **before** the line. Checked in `*IF` (both sides of the operator) and in `*INCLUDE` / `*EXCLUDE`.
+- In `*IF` the app compares **whole hours** (0 when `b` is before `a`); a missing or invalid time makes the comparison false.
+- `*INCLUDE Var TimeDiffOf[a,b]` writes `T_LogicAuto.Then = Include[TimeDiffOf[a,b]]`; the app stores `m:ss`, or `h:mm:ss` from one hour, and nothing when a time is missing. An end before the start counts as after midnight.
+- Errors:
+  - IF error: `"Invlaid Syntax TimeDiffOf[...]..."`
+  - INCLUDE error: `"Invalid TimeDiffOf[...], use TimeDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before"`
+- Before 2026-12-24 the `*INCLUDE` pattern took plain ids only and rejected a second id with more than one character after its first digit (`Q12`, `S12b1`); the `*IF` check looked at the first id only.
+
 ### HourOf[Now], DateOf[Today], DayOf[Today], TimeOf[Now] (device clock)
 
 | Function | Value | `*IF` | `*INCLUDE` / `*EXCLUDE` |

@@ -8,7 +8,8 @@ A new Claude session has no memory of the earlier chats. Read this section first
 
 **Where things stand:**
 - Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Newest work (2026-12-24): `HourOf[Now]` in Build Script, `031a142`, then `8928da1` (left side only in `*IF`, rule files, rebuilt exe, zip and Publish exe). Both pushed. See Session 2026-12-24 at the bottom
+- Newest work (2026-12-24, later): `TimeDiffOf[a,b]` in Build Script takes `Qx`, `Qx.n`, `Qx.row.column` in `*IF` and `*INCLUDE`. Source, rule files, exe, zip and Publish exe updated; **not committed**. See the second entry of Session 2026-12-24
+- Earlier the same day: `HourOf[Now]` in Build Script, `031a142`, then `8928da1` (left side only in `*IF`, rule files, rebuilt exe, zip and Publish exe). Both pushed. See Session 2026-12-24 at the bottom
 - Before it: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". `d230955`: the same in Table Link. RMS Connect has both windows: `ec34615` in that repository
 - Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
@@ -408,3 +409,37 @@ The Android app has `HourOf[NOW]` (`33ba55c`, APK after 1.1.0.2). Accept it in B
 - Other gaps of the IF check were left as they are: the list has `SUBSTRUCTOF` / `DEVIDEOF` while the app and `*INCLUDE` use `SubtractOf` / `DivideOf`; `NumberOf`, `LanguageOf`, `DistanceBtnOf` are not in the list; the `*INCLUDE` patterns are not anchored; the `*IF ... *INCLUDE` chain has no `SvrDataOf` / `LclDataOf`
 - The Setup Factory installer must be rebuilt to include this exe
 - RMS Connect: ported the same day (checker, both `*INCLUDE` chains, docs), with rebuilt exe and Publish exe: `091939a` in that repository, pushed. Its Android app (1.0.6) has no `HourOf[Now]`
+
+### Fix: TimeDiffOf rejected valid question ids; Qx.n and Qx.row.column in TimeDiffOf
+
+**Request:**
+`*INCLUDE S12c TimeDiffOf[S12a1,S12b1]` failed with "Should be [Number to Number]" (script Bubbly_Aisle_Observation_v1.q). Then: accept `Qx.n` and `Qx.row.column`, and use the `DateDiffOf` check in `*IF` too.
+
+**Found:**
+- The `*INCLUDE` / `*EXCLUDE` pattern for `TimeDiffOf` had no `+` after the last character class, so the second id could have only one character after its leading letters: `EDTimeInt` and `Q2` passed, `Q12` and `S12b1` did not
+- It took plain ids only, while the Android app reads `Qx`, `Qx.n` and `Qx.row.column` (`GetData.getTimeDifferenceOf2Question`, `FunctionalCondition.executeTimeDifference`)
+- In `*IF`, `TimeDiffOf` went through the generic branch: only the first id was checked, and a dot in the second reference only was rejected
+
+**Change:**
+- `FrmBuildScript` (`prepareIf` and `prepareIncludeExclude`): `^TIMEDIFFOF\[.*\]$` branch that calls `CheckLogicalExp.IsValidDateDiffArgs`; stored text unchanged (`Include[TimeDiffOf[a,b]]`, `*EXCLUDE` still allowed); own error message
+- `CheckLogicalExp.checkIfCondition`: `TIMEDIFFOF` uses `IsValidDateDiffArgs` on the left and on the right
+- `Docs/02_Logic_System.md` and `Claude Rule/Build Script Rule.md` (§13) describe it, with the app's results: whole hours in `*IF`, `m:ss` / `h:mm:ss` in `*INCLUDE`
+
+**Tested:**
+- `IsValidDateDiffArgs` called from the built exe: 13 argument strings as expected
+- `checkIfCondition` called from the built exe: 20 conditions as expected
+- Project builds with 0 errors
+
+**Files Changed:**
+- `DBI Scripting/Classes/CheckLogicalExp.cs`, `DBI Scripting/Forms/Scripting/FrmBuildScript.xaml.cs`
+- `Docs/02_Logic_System.md`, `Claude Rule/Build Script Rule.md`
+- `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.9)
+
+**Commit:** not committed yet
+
+**Not Done:**
+- The user's script was not built through the app here, and nothing was run on a device
+- Stricter than before: a `TimeDiffOf` with an unknown or later-defined question id is now a build error
+- `TimeDiffOf` on the right of the operator in `*IF` is accepted; whether the app evaluates it there was not checked
+- RMS Connect still has the old `TimeDiffOf` checks, including the missing `+`
+- The Setup Factory installer must be rebuilt to include this exe

@@ -429,10 +429,14 @@ Returns the current hour of the device clock as 0-23 (2 pm = 14). Usable in `*IF
 *INCLUDE Q19 HOUROf[NOW]
 ```
 
-#### `TIMEDIFFOf[QId1,QId2]`
-Calculates the time difference between two time questions.
+#### `TIMEDIFFOf[a,b]`
+Time from `a` to `b`. Each reference is `Qx`, `Qx.n` (item of a form, or n-th answer) or the grid cell `Qx.row.column`, of a question defined before. Times as H:m, HH:mm or HH:mm:ss.
+- In `*IF` the result is **whole hours** (0 when `b` is before `a`); the comparison is false when a time is missing.
+- In `*INCLUDE` the stored text is `m:ss`, or `h:mm:ss` from one hour (an end before the start counts as after midnight); nothing is stored when a time is missing.
 ```
-*IF [TIMEDIFFOf[Q15Start,Q16End]<30] *MSG "Duration too short"
+*IF [TIMEDIFFOf[Q15.1,Q16.1]>=2] *MSG "More than 2 hours, please check"
+*INCLUDE LOI TIMEDIFFOf[STTimeInt,EDTimeInt]
+*INCLUDE Spent TIMEDIFFOf[Q15.1,Q16.1]
 ```
 
 ---

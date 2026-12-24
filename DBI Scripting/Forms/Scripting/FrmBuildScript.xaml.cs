@@ -2018,9 +2018,15 @@ namespace DBI_Scripting.Forms.Scripting
                                 {
                                     myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
                                 }
-                                else if (Regex.Match(abc[2].Trim().ToUpper(), @"TIMEDIFFOF\[[a-zA-Z]+[a-zA-Z0-9]+(,)+[a-zA-Z]+[a-zA-Z0-9]\]").Success)
+                                //*INCLUDE DIFF TimeDiffOf[Q14.1,Q14.2]  (time from a to b; Qx, Qx.n or Qx.row.column)
+                                else if (Regex.Match(abc[2].Trim().ToUpper(), @"^TIMEDIFFOF\[.*\]$").Success)
                                 {
-                                    myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
+                                    string timeDiff = abc[2].Trim();
+                                    string timeDiffArgs = timeDiff.Substring(timeDiff.IndexOf('[') + 1, timeDiff.LastIndexOf(']') - timeDiff.IndexOf('[') - 1);
+                                    if (!CheckLogicalExp.IsValidDateDiffArgs(timeDiffArgs, listOfQuestionIdForDupliCheck))
+                                        txtWriter.WriteLine("Line : " + dicLine[i + 1] + " Invalid " + timeDiff + ", use TimeDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before");
+                                    else
+                                        myAutoResponse.ThenValue = IncludeExclude + "[" + timeDiff + "]";
                                 }
                                 //*INCLUDE DIFF DateDiffOf[Q14,Q13]  (days of Q14 minus Q13; Qx, Qx.n or Qx.row.column)
                                 else if (Regex.Match(abc[2].Trim().ToUpper(), @"^DATEDIFFOF\[.*\]$").Success)
@@ -2342,9 +2348,15 @@ namespace DBI_Scripting.Forms.Scripting
                     {
                         myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
                     }
-                    else if (Regex.Match(abc[2].Trim().ToUpper(), @"TIMEDIFFOF\[[a-zA-Z]+[a-zA-Z0-9]+(,)+[a-zA-Z]+[a-zA-Z0-9]\]").Success)
+                    //*INCLUDE DIFF TimeDiffOf[Q14.1,Q14.2]  (time from a to b; Qx, Qx.n or Qx.row.column)
+                    else if (Regex.Match(abc[2].Trim().ToUpper(), @"^TIMEDIFFOF\[.*\]$").Success)
                     {
-                        myAutoResponse.ThenValue = IncludeExclude + "[" + abc[2].Trim() + "]";
+                        string timeDiff = abc[2].Trim();
+                        string timeDiffArgs = timeDiff.Substring(timeDiff.IndexOf('[') + 1, timeDiff.LastIndexOf(']') - timeDiff.IndexOf('[') - 1);
+                        if (!CheckLogicalExp.IsValidDateDiffArgs(timeDiffArgs, listOfQuestionIdForDupliCheck))
+                            txtWriter.WriteLine("Line : " + dicLine[i + 1] + " Invalid " + timeDiff + ", use TimeDiffOf[a,b] with two references (Qx, Qx.n or Qx.row.column) of questions defined before");
+                        else
+                            myAutoResponse.ThenValue = IncludeExclude + "[" + timeDiff + "]";
                     }
                     //*INCLUDE DIFF DateDiffOf[Q14,Q13]  (days of Q14 minus Q13; Qx, Qx.n or Qx.row.column)
                     else if (Regex.Match(abc[2].Trim().ToUpper(), @"^DATEDIFFOF\[.*\]$").Success)
