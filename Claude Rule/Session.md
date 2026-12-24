@@ -13,7 +13,7 @@ A new Claude session has no memory of the earlier chats. Read this section first
 - Before it: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". `d230955`: the same in Table Link. RMS Connect has both windows: `ec34615` in that repository
 - Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
 - Earlier: `adbf5ac` (`*IMGLIST` question type), `2ad20d9` (rebuilt exe, pdb, zip and Publish exe), `75b5229` (QType 21 row in `QType.ini`). See Session 2026-12-08
-- Version is `1.0.0.9` since 2026-12-20 (1.0.0.8 was skipped). It is set in `DBI Scripting/Properties/AssemblyInfo.cs` (2 places) and `DBI Scripting/MainWindow.xaml` (window title and `lblAppVersion`)
+- Version is `1.0.1.0` since 2026-12-24 (was `1.0.0.9` from 2026-12-20; 1.0.0.8 was skipped); exe, zip and Publish exe rebuilt with it. It is set in `DBI Scripting/Properties/AssemblyInfo.cs` (2 places) and `DBI Scripting/MainWindow.xaml` (window title and `lblAppVersion`)
 - Default server is `https://smartsurveybd.com` (commit `4659bea`)
 - The Android app is a separate repository at `E:\MR Tools\SmartSurvey App\SmartSurvey` (branch `office`, remote `https://github.com/ismile4307/SmartSurvey.git`, its own log in `claude/session.md`). QType 21 was added there in `e032620` (`layout/ImageListLayout.java`). Nothing was changed in that repository from this project
 
