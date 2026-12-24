@@ -8,7 +8,7 @@ A new Claude session has no memory of the earlier chats. Read this section first
 
 **Where things stand:**
 - Branch `master`, remote `https://github.com/ismile4307/SmartSurvey-Desktop-App.git`. Everything is committed and pushed; `master` is level with `origin/master`. The working tree still shows changes under `DBI Scripting/obj/`, `.vs/` and `.claude/`: these are build output and local files and are never committed
-- Newest work (2026-12-24, later): `TimeDiffOf[a,b]` in Build Script takes `Qx`, `Qx.n`, `Qx.row.column` in `*IF` and `*INCLUDE`. Source, rule files, exe, zip and Publish exe updated; **not committed**. See the second entry of Session 2026-12-24
+- Newest work (2026-12-24, later): `TimeDiffOf[a,b]` in Build Script takes `Qx`, `Qx.n`, `Qx.row.column` in `*IF` and `*INCLUDE`. Source, rule files, exe, zip and Publish exe updated: `db95818`, pushed. See the second entry of Session 2026-12-24
 - Earlier the same day: `HourOf[Now]` in Build Script, `031a142`, then `8928da1` (left side only in `*IF`, rule files, rebuilt exe, zip and Publish exe). Both pushed. See Session 2026-12-24 at the bottom
 - Before it: `41244a6` (CTable Link indexes several Excel files in one run, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17, "Feature: multi-file CTable Link". `d230955`: the same in Table Link. RMS Connect has both windows: `ec34615` in that repository
 - Before it: `85626f4` (CTable Link: `Base:` titles, blank row under the base row, re-index of an already formatted sheet; exe `469cd7a`) and `26e47f6` (same change in Table Link, with rebuilt exe, pdb, zip and Publish exe). See Session 2026-12-17. RMS Connect has both: `ee6fcbf` in that repository
@@ -435,7 +435,7 @@ The Android app has `HourOf[NOW]` (`33ba55c`, APK after 1.1.0.2). Accept it in B
 - `Docs/02_Logic_System.md`, `Claude Rule/Build Script Rule.md`
 - `DBI Scripting/bin/Debug/Smart Survey.exe`, `.pdb`, `.zip` and `Publish/Smart Survey.exe` (rebuilt, still version 1.0.0.9)
 
-**Commit:** not committed yet
+**Commit:** `db95818` - Build Script: TimeDiffOf takes Qx, Qx.n, Qx.row.column; publish exe (pushed)
 
 **Not Done:**
 - The user's script was not built through the app here, and nothing was run on a device
